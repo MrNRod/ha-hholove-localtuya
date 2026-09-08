@@ -1,0 +1,105 @@
+# O Sitter for hass-localtuya
+
+Home Assistant assets for the **HHOLOVE O Sitter** pet feeder/camera, built on top of the [hass-localtuya](https://github.com/xZetsubou/hass-localtuya) custom integration. Lets you control and monitor the O Sitter entirely locally, with a purpose-built Lovelace dashboard card.
+
+The O Sitter's Tuya DPs pack several settings into single JSON/string blobs instead of exposing them individually (e.g. mic, pet tracking, and LED state are all bits inside one DP). This project decodes those into normal Home Assistant entities and ships a dashboard card to control them.
+
+Intended to be distributed as a [HACS](https://hacs.xyz/) custom repository (not yet published — see [Installation](#installation)).
+
+## Contents
+
+| Path | Purpose |
+|---|---|
+| `custom_components/localtuya/templates/o_sitter.yaml` | LocalTuya **device template** — the full DP catalog (selects, numbers, switches, buttons, sensors) for the O Sitter, so it can be picked from the product list when adding the device. |
+| `templates/o_sitter.yaml` | Home Assistant `template:` entities that unpack the O Sitter's JSON/string DPs into individual sensors, switches, numbers, and a select, writing back via `localtuya.set_dp`. |
+| `www/community/o_sitter/o_sitter.js` | Custom Lovelace card `custom:o_sitter-card` — a tabbed dashboard (Control / Configuration / Security / Diagnostics) for the decoded entities. |
+
+## Requirements
+
+- Home Assistant
+- [hass-localtuya](https://github.com/xZetsubou/hass-localtuya) installed, with the O Sitter added as a local Tuya device (local key + device ID via the Tuya IoT platform, per the LocalTuya docs)
+
+## Installation
+
+There's no `hacs.json` in this repo yet, so it can't be added as a HACS custom repository as-is. Until then, install manually:
+
+### 1. LocalTuya device template (optional, speeds up device setup)
+
+Copy `custom_components/localtuya/templates/o_sitter.yaml` into `<config>/custom_components/localtuya/templates/`, then restart Home Assistant. When adding the O Sitter in the LocalTuya config flow, pick it from the product template list to auto-fill all DPs.
+
+### 2. Template entities
+
+Merge the contents of `templates/o_sitter.yaml` into your `template:` configuration (directly in `configuration.yaml`, or via `!include`).
+
+Before use:
+- Replace the hardcoded `device_id` in every `localtuya.set_dp` call with your own O Sitter's device ID.
+- Confirm the source entity IDs referenced (`sensor.o_sitter_device_config_json`, `sensor.o_sitter_privacy_schedule_raw`, `sensor.o_sitter_battery_status`, `sensor.o_sitter_food_storage_status`) match what LocalTuya generated for DPs 246, 234, 238, and 239 on your setup — rename if they differ.
+
+Restart Home Assistant (or reload template entities) afterward.
+
+### 3. Lovelace card
+
+Copy `www/community/o_sitter/o_sitter.js` to `<config>/www/community/o_sitter/o_sitter.js`, then register it as a dashboard resource:
+
+Settings → Dashboards → Resources → Add Resource
+- URL: `/local/community/o_sitter/o_sitter.js`
+- Type: JavaScript Module
+
+Add a card with type `custom:o_sitter-card` and fill in the entity IDs via the visual editor (see `getStubConfig()` in the source for every available key).
+
+### Installing via HACS (future)
+
+Once this repo carries a `hacs.json` and is hosted on GitHub, it can be added under HACS → Custom repositories (category: Dashboard).
+
+## Card features
+
+- Live camera snapshot polling with start/stop
+- PTZ joystick (Up / Right / Down / Left) plus stop
+- Play & Feed: laser pattern select, quick "Add food" buttons, Look at Bowl, gimbal calibration
+- Status row: battery, hopper, power source
+- Configuration tab: night vision, laser/feeding call sounds, volume, laser motion track
+- Security tab: microphone, pet tracking, display detected pets, private mode, feed key lock
+- Diagnostics tab: firmware, MAC address, WiFi network, serial number, UUID, advanced timers
+
+## DP reference
+
+From `custom_components/localtuya/templates/o_sitter.yaml`:
+
+| DP | Name | Entity type |
+|---|---|---|
+| 108 | Night Vision | select |
+| 119 | Camera Control (PTZ) | select |
+| 233 | Laser Calling Pet Call | select |
+| 251 | Feeding Calling Pet Voice | select |
+| 160 | Volume | number |
+| 247 | Laser Motion Track | number |
+| 252 | Add Food | number |
+| 235 | Feed Key Lock | switch |
+| 241 | Gimbal Calibration | button |
+| 244 | Look at Bowl | button |
+| 162 | Restart Device | button |
+| 238 | Battery Status | sensor |
+| 239 | Food Storage Status | sensor |
+| 249 | Power Mode | sensor |
+| 231 | Hopper Food Empty | binary_sensor |
+| 246 | Device Config JSON (packed: `mic`, `trackpet`, `rectOn`, `fc`, `ledoff`, `timeFormat`, `playtm`, `rt`, `pz`) | sensor |
+| 243 | Device Info (packed: `mac`, `uuid`, `wifi`, `sn`, `ver`) | sensor |
+| 234 | Privacy Schedule Raw | sensor |
+
+## Quirks discovered during reverse-engineering
+
+- **Battery status (DP 238) is inverted** from the generic Tuya spec: `0` = batteries installed and fine, `4` = no batteries — not the usual "0 = critical" convention. Values 1–3 are unconfirmed.
+- **DP 234 (private mode) format**: `"0#start_epoch,end_epoch"` = manual mode active, `"1#Mon|Tue|..."` = scheduled mode active, `""` = off entirely. The Private Mode switch in `templates/o_sitter.yaml` only reflects manual mode — it shows off when a schedule is active instead, which is expected.
+- **DP 246 is a single JSON blob** covering mic, pet tracking, display-detected-pets, leftover detection, light, time format, play time, reset duration, and timezone offset. Every write does a read-modify-write of the whole blob (`combine()`) so unrelated settings aren't clobbered.
+
+## Credits / sources
+
+- [hass-localtuya (xZetsubou fork)](https://github.com/xZetsubou/hass-localtuya) — the actively maintained LocalTuya integration this project depends on and extends via a device template, including cloud API and device-template support.
+- [rospogrigio/localtuya](https://github.com/rospogrigio/localtuya) — the original LocalTuya integration the above fork descends from.
+- [Lit](https://lit.dev/) — web component library used for the Lovelace card, loaded from the [lit/dist](https://github.com/lit/dist) CDN build via jsDelivr.
+- [HACS](https://hacs.xyz/) — the Home Assistant Community Store this project is intended to be distributed through.
+- HHOLOVE O Sitter DP behavior reverse-engineered by observation of the device's Tuya DPs and vendor app traffic.
+
+## License
+
+Not yet specified. A `LICENSE` file should be added before this is submitted to HACS (HACS requires one).

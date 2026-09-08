@@ -1,0 +1,176 @@
+## ============ SELECTS ============
+- select:
+    entity_category: config
+    friendly_name: Night Vision
+    icon: mdi:weather-night
+    id: '108'
+    is_passive_entity: false
+    platform: select
+    restore_on_reconnect: false
+    select_options:
+      '0': Auto Switch
+      '1': Always Color Screen
+      '2': Always Black and White
+- select:
+    entity_category: None
+    friendly_name: Camera Control
+    icon: mdi:arrow-all
+    id: '119'
+    is_passive_entity: false
+    platform: select
+    restore_on_reconnect: false
+    select_options:
+      '0': Up
+      '2': Right
+      '4': Down
+      '6': Left
+- select:
+    entity_category: config
+    friendly_name: Laser Calling Pet Call
+    icon: mdi:bell-ring
+    id: '233'
+    is_passive_entity: false
+    platform: select
+    restore_on_reconnect: false
+    select_options:
+      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/laser-bell.pcm"}'
+      : Bells
+      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/laser-bird.pcm"}'
+      : Bird Song
+      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/laser-bubble.pcm"}'
+      : Bubble
+      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/laser-cat.pcm"}'
+      : Cat Meow
+      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/laser-mouse.pcm"}'
+      : Mouse
+      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/mute.pcm"}'
+      : Mute
+- select:
+    entity_category: config
+    friendly_name: Feeding Calling Pet Voice
+    icon: mdi:bullhorn
+    id: '251'
+    is_passive_entity: false
+    platform: select
+    restore_on_reconnect: false
+    select_options:
+      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":""}'
+      : Mute
+      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/feed-1.pcm"}'
+      : Default
+
+## ============ NUMBERS ============
+- number:
+    device_class: volume
+    entity_category: config
+    friendly_name: Volume
+    icon: mdi:volume-high
+    id: '160'
+    is_passive_entity: false
+    max_value: 100.0
+    min_value: 0.0
+    platform: number
+    restore_on_reconnect: false
+    step_size: 12.5
+    unit_of_measurement: '%'
+- number:
+    entity_category: None
+    friendly_name: Laser Motion Track
+    icon: mdi:laser-pointer
+    id: '247'
+    is_passive_entity: false
+    max_value: 1000.0
+    min_value: 0.0
+    platform: number
+    restore_on_reconnect: false
+    step_size: 1.0
+- number:
+    entity_category: None
+    friendly_name: Add Food
+    icon: mdi:food
+    id: '252'
+    is_passive_entity: false
+    max_value: 10100.0
+    min_value: 0.0
+    platform: number
+    restore_on_reconnect: false
+    step_size: 1.0
+
+## ============ SWITCHES ============
+- switch:
+    device_class: switch
+    entity_category: config
+    friendly_name: Feed Key Lock
+    icon: mdi:lock
+    id: '235'
+    is_passive_entity: false
+    platform: switch
+    restore_on_reconnect: false
+
+## ============ BUTTONS ============
+- button:
+    entity_category: diagnostic
+    friendly_name: Gimbal Calibration
+    icon: mdi:axis-arrow
+    id: '241'
+    platform: button
+- button:
+    entity_category: None
+    friendly_name: Look at Bowl
+    icon: mdi:target
+    id: '244'
+    platform: button
+- button:
+    entity_category: diagnostic
+    friendly_name: Restart Device
+    icon: mdi:restart
+    id: '162'
+    platform: button
+
+## ============ CORE STATUS SENSORS (foundational monitoring, not literal menu items) ============
+- sensor:
+    entity_category: diagnostic
+    friendly_name: Battery Status
+    icon: mdi:battery-outline
+    id: '238'
+    platform: sensor
+- sensor:
+    entity_category: diagnostic
+    friendly_name: Food Storage Status
+    icon: mdi:silo
+    id: '239'
+    platform: sensor
+- sensor:
+    entity_category: diagnostic
+    friendly_name: Power Mode
+    icon: mdi:power-plug
+    id: '249'
+    platform: sensor
+- binary_sensor:
+    entity_category: diagnostic
+    friendly_name: Hopper Food Empty
+    icon: mdi:food-variant
+    id: '231'
+    platform: binary_sensor
+    reset_timer: 0.0
+    state_on: true,1,pir,on
+
+## ============ RAW JSON BACKING SENSORS (for templates only - diagnostic/hidden) ============
+- sensor:
+    entity_category: diagnostic
+    friendly_name: Device Config JSON
+    icon: mdi:code-json
+    id: '246'
+    platform: sensor
+- sensor:
+    entity_category: diagnostic
+    friendly_name: Device Info
+    icon: mdi:information
+    id: '243'
+    platform: sensor
+- sensor:
+    entity_category: diagnostic
+    friendly_name: Privacy Schedule Raw
+    icon: mdi:calendar-clock
+    id: '234'
+    platform: sensor
