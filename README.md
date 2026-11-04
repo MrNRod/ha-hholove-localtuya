@@ -4,7 +4,7 @@ Home Assistant assets for the **HHOLOVE O Sitter** pet feeder/camera, built on t
 
 The O Sitter's Tuya DPs pack several settings into single JSON/string blobs instead of exposing them individually (e.g. mic, pet tracking, and LED state are all bits inside one DP). This project decodes those into normal Home Assistant entities and ships a dashboard card to control them.
 
-Intended to be distributed as a [HACS](https://hacs.xyz/) custom repository (not yet published — see [Installation](#installation)).
+Distributed as a [HACS](https://hacs.xyz/) custom repository (category: Plugin) — see [Installation](#installation).
 
 ## Contents
 
@@ -12,7 +12,7 @@ Intended to be distributed as a [HACS](https://hacs.xyz/) custom repository (not
 |---|---|
 | `custom_components/localtuya/templates/o_sitter.yaml` | LocalTuya **device template** — the full DP catalog (selects, numbers, switches, buttons, sensors) for the O Sitter, so it can be picked from the product list when adding the device. |
 | `templates/o_sitter.yaml` | Home Assistant `template:` entities that unpack the O Sitter's JSON/string DPs into individual sensors, switches, numbers, and a select, writing back via `localtuya.set_dp`. |
-| `www/community/o_sitter/o_sitter.js` | Custom Lovelace card `custom:o_sitter-card` — a tabbed dashboard (Control / Configuration / Security / Diagnostics) for the decoded entities. |
+| `o_sitter.js` | Custom Lovelace card `custom:o_sitter-card` — a tabbed dashboard (Control / Configuration / Security / Diagnostics) for the decoded entities. Lives at repo root so HACS (category: Plugin) can discover and install it. |
 
 ## Requirements
 
@@ -21,7 +21,11 @@ Intended to be distributed as a [HACS](https://hacs.xyz/) custom repository (not
 
 ## Installation
 
-There's no `hacs.json` in this repo yet, so it can't be added as a HACS custom repository as-is. Until then, install manually:
+### Installing via HACS
+
+This repo carries a `hacs.json` (category: Plugin), so it can be added under HACS → Custom repositories using this repo's URL. HACS will install `o_sitter.js` as a Lovelace resource automatically.
+
+The LocalTuya device template and the `template:` YAML below are **not** installed by HACS (HACS plugins only manage the frontend resource) — copy those in manually per steps 1 and 2.
 
 ### 1. LocalTuya device template (optional, speeds up device setup)
 
@@ -37,19 +41,15 @@ Before use:
 
 Restart Home Assistant (or reload template entities) afterward.
 
-### 3. Lovelace card
+### 3. Lovelace card (manual alternative to HACS)
 
-Copy `www/community/o_sitter/o_sitter.js` to `<config>/www/community/o_sitter/o_sitter.js`, then register it as a dashboard resource:
+If not installing via HACS, copy `o_sitter.js` to `<config>/www/community/o_sitter/o_sitter.js`, then register it as a dashboard resource:
 
 Settings → Dashboards → Resources → Add Resource
 - URL: `/local/community/o_sitter/o_sitter.js`
 - Type: JavaScript Module
 
 Add a card with type `custom:o_sitter-card` and fill in the entity IDs via the visual editor (see `getStubConfig()` in the source for every available key).
-
-### Installing via HACS (future)
-
-Once this repo carries a `hacs.json` and is hosted on GitHub, it can be added under HACS → Custom repositories (category: Dashboard).
 
 ## Card features
 
@@ -102,4 +102,4 @@ From `custom_components/localtuya/templates/o_sitter.yaml`:
 
 ## License
 
-Not yet specified. A `LICENSE` file should be added before this is submitted to HACS (HACS requires one).
+[Apache License 2.0](LICENSE).
