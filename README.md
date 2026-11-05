@@ -12,6 +12,7 @@ Distributed as a [HACS](https://hacs.xyz/) custom repository (category: Plugin) 
 |---|---|
 | `custom_components/localtuya/templates/o_sitter.yaml` | LocalTuya **device template** — the full DP catalog (selects, numbers, switches, buttons, sensors) for the O Sitter, so it can be picked from the product list when adding the device. |
 | `templates/o_sitter.yaml` | Home Assistant `template:` entities that unpack the O Sitter's JSON/string DPs into individual sensors, switches, numbers, and a select, writing back via `localtuya.set_dp`. |
+| `scripts/o_sitter.yaml` | The `o_sitter_set_config` script — the single, queued write path for every setting packed into DP 246. The switches and numbers above call it. |
 | `o_sitter.js` | Custom Lovelace card `custom:o_sitter-card` — a tabbed dashboard (Control / Configuration / Security / Diagnostics) for the decoded entities. Lives at repo root so HACS (category: Plugin) can discover and install it. |
 
 ## Requirements
@@ -25,23 +26,32 @@ Distributed as a [HACS](https://hacs.xyz/) custom repository (category: Plugin) 
 
 This repo carries a `hacs.json` (category: Plugin), so it can be added under HACS → Custom repositories using this repo's URL. HACS will install `o_sitter.js` as a Lovelace resource automatically.
 
-The LocalTuya device template and the `template:` YAML below are **not** installed by HACS (HACS plugins only manage the frontend resource) — copy those in manually per steps 1 and 2.
+The LocalTuya device template and the `template:` YAML below are **not** installed by HACS (HACS plugins only manage the frontend resource) — copy those in manually per steps 1–3.
 
 ### 1. LocalTuya device template (optional, speeds up device setup)
 
 Copy `custom_components/localtuya/templates/o_sitter.yaml` into `<config>/custom_components/localtuya/templates/`, then restart Home Assistant. When adding the O Sitter in the LocalTuya config flow, pick it from the product template list to auto-fill all DPs.
 
-### 2. Template entities
+### 2. Device ID secret
 
-Merge the contents of `templates/o_sitter.yaml` into your `template:` configuration (directly in `configuration.yaml`, or via `!include`).
+Add your O Sitter's Tuya device ID to `<config>/secrets.yaml`:
 
-Before use:
-- Replace the hardcoded `device_id` in every `localtuya.set_dp` call with your own O Sitter's device ID.
-- Confirm the source entity IDs referenced (`sensor.o_sitter_device_config_json`, `sensor.o_sitter_privacy_schedule_raw`, `sensor.o_sitter_battery_status`, `sensor.o_sitter_food_storage_status`) match what LocalTuya generated for DPs 246, 234, 238, and 239 on your setup — rename if they differ.
+```yaml
+o_sitter_device_id: bf0123456789abcdef
+```
 
-Restart Home Assistant (or reload template entities) afterward.
+The templates and script read it with `!secret o_sitter_device_id`, so you never edit the device ID into the YAML itself.
 
-### 3. Lovelace card (manual alternative to HACS)
+### 3. Script and template entities
+
+- Merge `scripts/o_sitter.yaml` into your scripts (`scripts.yaml`, or under `script:` via `!include`). It defines `script.o_sitter_set_config`.
+- Merge `templates/o_sitter.yaml` into your `template:` configuration (directly in `configuration.yaml`, or via `!include`).
+
+Before use, confirm the source entity IDs referenced (`sensor.o_sitter_device_config_json`, `sensor.o_sitter_device_info`, `sensor.o_sitter_privacy_schedule_raw`, `sensor.o_sitter_battery_status`, `sensor.o_sitter_food_storage_status`) match what LocalTuya generated for DPs 246, 243, 234, 238, and 239 on your setup — rename if they differ.
+
+Restart Home Assistant (or reload template entities and scripts) afterward.
+
+### 4. Lovelace card (manual alternative to HACS)
 
 If not installing via HACS, copy `o_sitter.js` to `<config>/www/community/o_sitter/o_sitter.js`, then register it as a dashboard resource:
 
@@ -90,7 +100,7 @@ From `custom_components/localtuya/templates/o_sitter.yaml`:
 
 - **Battery status (DP 238) is inverted** from the generic Tuya spec: `0` = batteries installed and fine, `4` = no batteries — not the usual "0 = critical" convention. Values 1–3 are unconfirmed.
 - **DP 234 (private mode) format**: `"0#start_epoch,end_epoch"` = manual mode active, `"1#Mon|Tue|..."` = scheduled mode active, `""` = off entirely. The Private Mode switch in `templates/o_sitter.yaml` only reflects manual mode — it shows off when a schedule is active instead, which is expected.
-- **DP 246 is a single JSON blob** covering mic, pet tracking, display-detected-pets, leftover detection, light, time format, play time, reset duration, and timezone offset. Every write does a read-modify-write of the whole blob (`combine()`) so unrelated settings aren't clobbered.
+- **DP 246 is a single JSON blob** covering mic, pet tracking, display-detected-pets, leftover detection, light, time format, play time, reset duration, and timezone offset. Every write goes through `script.o_sitter_set_config`, which does a read-modify-write of the whole blob (`combine()`) so unrelated settings aren't clobbered. The script runs in `queued` mode and waits for the device to echo each change before the next write starts, so quick successive toggles can't overwrite each other with a stale copy of the blob.
 
 ## Credits / sources
 

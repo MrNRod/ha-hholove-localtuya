@@ -20,7 +20,7 @@
         {{ mapping.get(raw, "Unknown (" ~ raw ~ ")") }}
 - sensor:
     - name: "MAC Address"
-      unique_id: o_sitter_mac_addresss
+      unique_id: o_sitter_mac_address
       default_entity_id: sensor.o_sitter_mac_address
       icon: mdi:ethernet
       state: >
@@ -61,17 +61,15 @@
       icon: mdi:microphone
       state: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={})).get('mic', 0) | int == 1 }}"
       turn_on:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'mic': 1})) | to_json }}"
+          key: mic
+          value: 1
       turn_off:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'mic': 0})) | to_json }}"
+          key: mic
+          value: 0
 - switch:
     - name: "Automatic Pet Tracking"
       unique_id: o_sitter_pet_tracking
@@ -79,17 +77,15 @@
       icon: mdi:motion-sensor
       state: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={})).get('trackpet', 0) | int == 1 }}"
       turn_on:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'trackpet': 1})) | to_json }}"
+          key: trackpet
+          value: 1
       turn_off:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'trackpet': 0})) | to_json }}"
+          key: trackpet
+          value: 0
 - switch:
     - name: "Display Detected Pets"
       unique_id: o_sitter_display_pets
@@ -97,17 +93,15 @@
       icon: mdi:eye
       state: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={})).get('rectOn', 0) | int == 1 }}"
       turn_on:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'rectOn': 1})) | to_json }}"
+          key: rectOn
+          value: 1
       turn_off:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'rectOn': 0})) | to_json }}"
+          key: rectOn
+          value: 0
 - switch:
     - name: "Leftover Detection"
       unique_id: o_sitter_leftover_detection
@@ -115,17 +109,15 @@
       icon: mdi:food-off
       state: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={})).get('fc', 0) | int == 1 }}"
       turn_on:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'fc': 1})) | to_json }}"
+          key: fc
+          value: 1
       turn_off:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'fc': 0})) | to_json }}"
+          key: fc
+          value: 0
 - switch:
     - name: "Light"
       unique_id: o_sitter_light
@@ -133,17 +125,15 @@
       icon: mdi:led-on
       state: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={})).get('ledoff', 0) | int == 0 }}"
       turn_on:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'ledoff': 0})) | to_json }}"
+          key: ledoff
+          value: 0
       turn_off:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'ledoff': 1})) | to_json }}"
+          key: ledoff
+          value: 1
 - switch:
     - name: "Time Format"
       unique_id: o_sitter_time_format
@@ -151,17 +141,15 @@
       icon: mdi:clock-time-four
       state: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={})).get('timeFormat', 0) | int == 1 }}"
       turn_on:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'timeFormat': 1})) | to_json }}"
+          key: timeFormat
+          value: 1
       turn_off:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'timeFormat': 0})) | to_json }}"
+          key: timeFormat
+          value: 0
 - switch:
     - name: "Private Mode"
       unique_id: o_sitter_private_mode
@@ -178,7 +166,7 @@
       turn_on:
         action: localtuya.set_dp
         data:
-          device_id: {DEVICE_ID}
+          device_id: !secret o_sitter_device_id
           dp: 234
           value: >
             {% set start = now().timestamp() | int %}
@@ -187,7 +175,7 @@
       turn_off:
         action: localtuya.set_dp
         data:
-          device_id: {DEVICE_ID}
+          device_id: !secret o_sitter_device_id
           dp: 234
           value: ""
 
@@ -202,11 +190,10 @@
       step: 1
       state: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={})).get('playtm', 0) | int }}"
       set_value:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'playtm': value | int})) | to_json }}"
+          key: playtm
+          value: "{{ value | int }}"
 - number:
     - name: "Device Reset Duration"
       unique_id: o_sitter_reset_duration
@@ -218,11 +205,10 @@
       step: 1
       state: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={})).get('rt', 7) | int }}"
       set_value:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'rt': value | int})) | to_json }}"
+          key: rt
+          value: "{{ value | int }}"
 - number:
     - name: "Timezone Offset"
       unique_id: o_sitter_timezone_offset
@@ -234,11 +220,10 @@
       step: 900
       state: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={})).get('pz', 0) | int }}"
       set_value:
-        action: localtuya.set_dp
+        action: script.o_sitter_set_config
         data:
-          device_id: {DEVICE_ID}
-          dp: 246
-          value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={}) | combine({'pz': value | int})) | to_json }}"
+          key: pz
+          value: "{{ value | int }}"
 - select:
     - name: "Laser Mode"
       unique_id: o_sitter_laser_mode

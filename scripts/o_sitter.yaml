@@ -1,0 +1,41 @@
+# Single write path for every setting packed into DP 246 (the device config
+# JSON blob). Each switch/number in templates/o_sitter.yaml calls this with
+# just a key and a value.
+#
+# mode: queued serialises calls, and the wait_template at the end holds the
+# queue until the device has echoed the change back. Without that, two quick
+# toggles would both merge into the same stale blob and the second write would
+# undo the first.
+o_sitter_set_config:
+  alias: "O Sitter: set device config key"
+  icon: mdi:cog-sync
+  mode: queued
+  max: 20
+  fields:
+    key:
+      description: "Key inside the DP 246 JSON blob (mic, trackpet, rectOn, fc, ledoff, timeFormat, playtm, rt, pz)"
+      example: mic
+      required: true
+      selector:
+        text:
+    value:
+      description: "Integer value to store under that key"
+      example: 1
+      required: true
+      selector:
+        number:
+          mode: box
+          min: -86400
+          max: 86400
+  sequence:
+    - action: localtuya.set_dp
+      data:
+        device_id: !secret o_sitter_device_id
+        dp: 246
+        value: "{{ (states('sensor.o_sitter_device_config_json') | from_json(default={})) | combine({key: value | int}) | to_json }}"
+    # Wait for the sensor to reflect the write before releasing the queue.
+    # Times out after 5s (device offline, or the echo was missed) and carries on.
+    - wait_template: >
+        {{ (states('sensor.o_sitter_device_config_json') | from_json(default={})).get(key) | int(-999999) == value | int }}
+      timeout: "00:00:05"
+      continue_on_timeout: true
