@@ -12,7 +12,7 @@ Distributed as a [HACS](https://hacs.xyz/) custom repository (category: Plugin) 
 |---|---|
 | `custom_components/localtuya/templates/o_sitter.yaml` | LocalTuya **device template** — the full DP catalog (selects, numbers, switches, buttons, sensors) for the O Sitter, so it can be picked from the product list when adding the device. |
 | `templates/o_sitter.yaml` | Home Assistant `template:` entities that unpack the O Sitter's JSON/string DPs into individual sensors, switches, numbers, and a select, writing back via `localtuya.set_dp`. |
-| `scripts/o_sitter.yaml` | The `o_sitter_set_config` script — the single, queued write path for every setting packed into DP 246. The switches and numbers above call it. |
+| `scripts/o_sitter.yaml` | Two scripts: `o_sitter_set_config` (the single, queued write path for every setting packed into DP 246) and `o_sitter_set_sound` (swaps the sound in DPs 233/251). The switches, numbers and selects above call them. |
 | `o_sitter.js` | Custom Lovelace card `custom:o_sitter-card` — a tabbed dashboard (Control / Configuration / Security / Diagnostics) for the decoded entities. Lives at repo root so HACS (category: Plugin) can discover and install it. |
 
 ## Requirements
@@ -32,6 +32,8 @@ The LocalTuya device template and the `template:` YAML below are **not** install
 
 Copy `custom_components/localtuya/templates/o_sitter.yaml` into `<config>/custom_components/localtuya/templates/`, then restart Home Assistant. When adding the O Sitter in the LocalTuya config flow, pick it from the product template list to auto-fill all DPs.
 
+If you added the device with an earlier version of this template, it has LocalTuya `select` entities for DPs 233 and 251. Remove them (and add sensors for those two DPs) before loading the template selects, or the entity IDs will clash.
+
 ### 2. Device ID secret
 
 Add your O Sitter's Tuya device ID to `<config>/secrets.yaml`:
@@ -47,7 +49,7 @@ The templates and script read it with `!secret o_sitter_device_id`, so you never
 - Merge `scripts/o_sitter.yaml` into your scripts (`scripts.yaml`, or under `script:` via `!include`). It defines `script.o_sitter_set_config`.
 - Merge `templates/o_sitter.yaml` into your `template:` configuration (directly in `configuration.yaml`, or via `!include`).
 
-Before use, confirm the source entity IDs referenced (`sensor.o_sitter_device_config_json`, `sensor.o_sitter_device_info`, `sensor.o_sitter_privacy_schedule_raw`, `sensor.o_sitter_battery_status`, `sensor.o_sitter_food_storage_status`) match what LocalTuya generated for DPs 246, 243, 234, 238, and 239 on your setup — rename if they differ.
+Before use, confirm the source entity IDs referenced (`sensor.o_sitter_device_config_json`, `sensor.o_sitter_device_info`, `sensor.o_sitter_laser_call_sound_raw`, `sensor.o_sitter_feeding_call_sound_raw`, `sensor.o_sitter_privacy_schedule_raw`, `sensor.o_sitter_battery_status`, `sensor.o_sitter_food_storage_status`) match what LocalTuya generated for DPs 246, 243, 233, 251, 234, 238, and 239 on your setup — rename if they differ.
 
 Restart Home Assistant (or reload template entities and scripts) afterward.
 
@@ -79,8 +81,6 @@ From `custom_components/localtuya/templates/o_sitter.yaml`:
 |---|---|---|
 | 108 | Night Vision | select |
 | 119 | Camera Control (PTZ) | select |
-| 233 | Laser Calling Pet Call | select |
-| 251 | Feeding Calling Pet Voice | select |
 | 160 | Volume | number |
 | 247 | Laser Motion Track | number |
 | 252 | Add Food | number |
@@ -92,6 +92,8 @@ From `custom_components/localtuya/templates/o_sitter.yaml`:
 | 239 | Food Storage Status | sensor |
 | 249 | Power Mode | sensor |
 | 231 | Hopper Food Empty | binary_sensor |
+| 233 | Laser Call Sound Raw (JSON incl. `object_name`; drives the **Laser Calling Pet Call** template select) | sensor |
+| 251 | Feeding Call Sound Raw (same shape; drives **Feeding Calling Pet Voice**) | sensor |
 | 246 | Device Config JSON (packed: `mic`, `trackpet`, `rectOn`, `fc`, `ledoff`, `timeFormat`, `playtm`, `rt`, `pz`) | sensor |
 | 243 | Device Info (packed: `mac`, `uuid`, `wifi`, `sn`, `ver`) | sensor |
 | 234 | Privacy Schedule Raw | sensor |
@@ -101,6 +103,7 @@ From `custom_components/localtuya/templates/o_sitter.yaml`:
 - **Battery status (DP 238) is inverted** from the generic Tuya spec: `0` = batteries installed and fine, `4` = no batteries — not the usual "0 = critical" convention. Values 1–3 are unconfirmed.
 - **DP 234 (private mode) format**: `"0#start_epoch,end_epoch"` = manual mode active, `"1#Mon|Tue|..."` = scheduled mode active, `""` = off entirely. The Private Mode switch in `templates/o_sitter.yaml` only reflects manual mode — it shows off when a schedule is active instead, which is expected.
 - **DP 246 is a single JSON blob** covering mic, pet tracking, display-detected-pets, leftover detection, light, time format, play time, reset duration, and timezone offset. Every write goes through `script.o_sitter_set_config`, which does a read-modify-write of the whole blob (`combine()`) so unrelated settings aren't clobbered. The script runs in `queued` mode and waits for the device to echo each change before the next write starts, so quick successive toggles can't overwrite each other with a stale copy of the blob.
+- **DP 233 / 251 (call sounds) carry vendor storage credentials.** Each value is a JSON object with the vendor's object-storage access details plus an `object_name` (the sound file). This project deliberately ships none of those credentials: the template selects read the value your own device already reports, change only `object_name`, and write it back via `script.o_sitter_set_sound`. The selects show *unavailable* until the device has reported a value once (set a sound from the Tuya app if so), and the script refuses to write if the current value has no credentials.
 
 ## Credits / sources
 

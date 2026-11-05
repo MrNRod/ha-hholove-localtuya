@@ -1,4 +1,7 @@
 ## ============ SELECTS ============
+# Laser/feeding call sounds (DPs 233/251) are not listed here. Their values carry
+# vendor storage credentials, so they are exposed as raw sensors below and driven
+# by template selects in templates/o_sitter.yaml.
 - select:
     entity_category: config
     friendly_name: Night Vision
@@ -24,40 +27,6 @@
       '2': Right
       '4': Down
       '6': Left
-- select:
-    entity_category: config
-    friendly_name: Laser Calling Pet Call
-    icon: mdi:bell-ring
-    id: '233'
-    is_passive_entity: false
-    platform: select
-    restore_on_reconnect: false
-    select_options:
-      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/laser-bell.pcm"}'
-      : Bells
-      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/laser-bird.pcm"}'
-      : Bird Song
-      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/laser-bubble.pcm"}'
-      : Bubble
-      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/laser-cat.pcm"}'
-      : Cat Meow
-      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/laser-mouse.pcm"}'
-      : Mouse
-      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/mute.pcm"}'
-      : Mute
-- select:
-    entity_category: config
-    friendly_name: Feeding Calling Pet Voice
-    icon: mdi:bullhorn
-    id: '251'
-    is_passive_entity: false
-    platform: select
-    restore_on_reconnect: false
-    select_options:
-      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":""}'
-      : Mute
-      ? '{"akid":"REDACTED","ep":"oss-accelerate.aliyuncs.com","aks":"REDACTED","bn":"hholove-app-pet-avatar","object_name":"oSitterVoice/feed-1.pcm"}'
-      : Default
 
 ## ============ NUMBERS ============
 - number:
@@ -173,4 +142,16 @@
     friendly_name: Privacy Schedule Raw
     icon: mdi:calendar-clock
     id: '234'
+    platform: sensor
+- sensor:
+    entity_category: diagnostic
+    friendly_name: Laser Call Sound Raw
+    icon: mdi:code-json
+    id: '233'
+    platform: sensor
+- sensor:
+    entity_category: diagnostic
+    friendly_name: Feeding Call Sound Raw
+    icon: mdi:code-json
+    id: '251'
     platform: sensor

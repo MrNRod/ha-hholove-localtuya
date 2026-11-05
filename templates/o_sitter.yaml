@@ -251,3 +251,39 @@
           value: >
             {% set mapping = {"Off": 0, "Rectangle": 101, "Diamond": 102, "Triangle": 103, "Random": 104} %}
             {{ mapping[option] }}
+- select:
+    - name: "Laser Calling Pet Call"
+      unique_id: o_sitter_laser_calling_pet_call
+      default_entity_id: select.o_sitter_laser_calling_pet_call
+      icon: mdi:bell-ring
+      options: "{{ ['Bells', 'Bird Song', 'Bubble', 'Cat Meow', 'Mouse', 'Mute'] | tojson }}"
+      availability: >
+        {% set m = {'oSitterVoice/laser-bell.pcm': 'Bells', 'oSitterVoice/laser-bird.pcm': 'Bird Song', 'oSitterVoice/laser-bubble.pcm': 'Bubble', 'oSitterVoice/laser-cat.pcm': 'Cat Meow', 'oSitterVoice/laser-mouse.pcm': 'Mouse', 'oSitterVoice/mute.pcm': 'Mute'} %}
+        {{ has_value('sensor.o_sitter_laser_call_sound_raw') and (states('sensor.o_sitter_laser_call_sound_raw') | from_json(default={})).get('object_name') in m }}
+      state: >
+        {% set m = {'oSitterVoice/laser-bell.pcm': 'Bells', 'oSitterVoice/laser-bird.pcm': 'Bird Song', 'oSitterVoice/laser-bubble.pcm': 'Bubble', 'oSitterVoice/laser-cat.pcm': 'Cat Meow', 'oSitterVoice/laser-mouse.pcm': 'Mouse', 'oSitterVoice/mute.pcm': 'Mute'} %}
+        {{ m.get((states('sensor.o_sitter_laser_call_sound_raw') | from_json(default={})).get('object_name')) }}
+      select_option:
+        action: script.o_sitter_set_sound
+        data:
+          dp: 233
+          object_name: >
+            {{ {'Bells': 'oSitterVoice/laser-bell.pcm', 'Bird Song': 'oSitterVoice/laser-bird.pcm', 'Bubble': 'oSitterVoice/laser-bubble.pcm', 'Cat Meow': 'oSitterVoice/laser-cat.pcm', 'Mouse': 'oSitterVoice/laser-mouse.pcm', 'Mute': 'oSitterVoice/mute.pcm'}[option] }}
+- select:
+    - name: "Feeding Calling Pet Voice"
+      unique_id: o_sitter_feeding_calling_pet_voice
+      default_entity_id: select.o_sitter_feeding_calling_pet_voice
+      icon: mdi:bullhorn
+      options: "{{ ['Mute', 'Default'] | tojson }}"
+      availability: >
+        {% set m = {'': 'Mute', 'oSitterVoice/feed-1.pcm': 'Default'} %}
+        {{ has_value('sensor.o_sitter_feeding_call_sound_raw') and (states('sensor.o_sitter_feeding_call_sound_raw') | from_json(default={})).get('object_name') in m }}
+      state: >
+        {% set m = {'': 'Mute', 'oSitterVoice/feed-1.pcm': 'Default'} %}
+        {{ m.get((states('sensor.o_sitter_feeding_call_sound_raw') | from_json(default={})).get('object_name')) }}
+      select_option:
+        action: script.o_sitter_set_sound
+        data:
+          dp: 251
+          object_name: >
+            {{ {'Mute': '', 'Default': 'oSitterVoice/feed-1.pcm'}[option] }}

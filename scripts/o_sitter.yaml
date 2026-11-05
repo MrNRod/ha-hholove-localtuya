@@ -39,3 +39,53 @@ o_sitter_set_config:
         {{ (states('sensor.o_sitter_device_config_json') | from_json(default={})).get(key) | int(-999999) == value | int }}
       timeout: "00:00:05"
       continue_on_timeout: true
+
+# Sets the sound for the laser-call (DP 233) and feeding-call (DP 251) selects.
+# Those DPs hold a JSON object that includes the vendor's storage credentials.
+# Rather than ship those credentials in this repo, this script reads the value
+# the device already reports, swaps only "object_name", and writes it back, so
+# the credentials only ever come from your own device.
+o_sitter_set_sound:
+  alias: "O Sitter: set call sound"
+  icon: mdi:music-note
+  mode: queued
+  max: 10
+  fields:
+    dp:
+      description: "233 (laser call) or 251 (feeding call)"
+      example: 233
+      required: true
+      selector:
+        number:
+          mode: box
+          min: 233
+          max: 251
+    object_name:
+      description: "Sound file path, e.g. oSitterVoice/laser-bell.pcm. Empty string mutes the feeding call."
+      example: "oSitterVoice/laser-bell.pcm"
+      required: true
+      selector:
+        text:
+  sequence:
+    - variables:
+        raw_entity: >
+          {{ {233: 'sensor.o_sitter_laser_call_sound_raw',
+              251: 'sensor.o_sitter_feeding_call_sound_raw'}.get(dp | int) }}
+        current: "{{ states(raw_entity) | from_json(default={}) if raw_entity else {} }}"
+    # Never write without the device's own credentials in the value: a payload
+    # missing them would leave the device unable to fetch the sound.
+    - if:
+        - condition: template
+          value_template: "{{ current.get('akid') is defined and current.get('aks') is defined }}"
+      then:
+        - action: localtuya.set_dp
+          data:
+            device_id: !secret o_sitter_device_id
+            dp: "{{ dp | int }}"
+            value: "{{ current | combine({'object_name': object_name}) | to_json }}"
+        - wait_template: "{{ (states(raw_entity) | from_json(default={})).get('object_name') == object_name }}"
+          timeout: "00:00:05"
+          continue_on_timeout: true
+      else:
+        - stop: "No current value on DP {{ dp }}. Set the sound once from the Tuya app so the device reports it, then try again."
+          error: true
