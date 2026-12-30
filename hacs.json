@@ -1,6 +1,7 @@
 {
-  "name": "O Sitter for LocalTuya",
-  "render_readme": true,
-  "content_in_root": true,
-  "filename": "o_sitter.js"
+  "name": "HHOLOVE for LocalTuya",
+  "content_in_root": false,
+  "homeassistant": "2025.8.0",
+  "hacs": "2.0.0",
+  "zip_release": false
 }
