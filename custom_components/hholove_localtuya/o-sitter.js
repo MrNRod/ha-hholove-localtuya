@@ -5,8 +5,9 @@ class O_SitterCard extends LitElement {
   static properties = {
     config: { state: true },
     _hass: { state: true },
-    _activeTab: { state: true },
+    _menuOpen: { state: true },
     _cameraLive: { state: true },
+    _openSetting: { state: true },
   };
 
   static styles = css`
@@ -82,85 +83,91 @@ class O_SitterCard extends LitElement {
     /* ===== STATUS ROW ===== */
     .o_sitter-status-row {
       display: flex;
-      gap: var(--o_sitter-spacing-lg);
-      margin-bottom: var(--o_sitter-spacing-lg);
-      font-size: 13px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
       color: var(--secondary-text-color);
-      flex-wrap: wrap;
+      --mdc-icon-size: 20px;
     }
 
-    .o_sitter-status-item {
+    .o_sitter-status-row h2 {
+      margin: 0 auto 0 0;
+      font-size: 1.2rem;
+      font-weight: 500;
+      color: var(--primary-text-color);
+      overflow-wrap: anywhere;
+    }
+
+    .o_sitter-status-row .ok { color: var(--success-color, #389761); }
+    .o_sitter-status-row .warning { color: var(--warning-color, #e69500); }
+    .o_sitter-status-row .error { color: var(--error-color, #db4437); }
+    .o_sitter-buttons.o_sitter-feed { grid-template-columns: repeat(3, 1fr); }
+
+    /* ===== HEADER ===== */
+    /* The card is one page. The status row sits in a header with the menu button, which opens
+       the settings list in place of the page. Colours are theme variables only. */
+    .o_sitter-header {
       display: flex;
       align-items: center;
       gap: var(--o_sitter-spacing-sm);
-      padding: var(--o_sitter-spacing-sm) var(--o_sitter-spacing-md);
-      background: var(--secondary-background-color, #333);
-      border-radius: 6px;
-      flex: 1;
-      min-width: 120px;
-    }
-
-    .o_sitter-status-item ha-icon {
-      --mdc-icon-size: 18px;
-      opacity: 0.8;
-    }
-
-    .o_sitter-status-label {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .o_sitter-status-label-text {
-      font-size: 11px;
-      opacity: 0.7;
-    }
-
-    .o_sitter-status-value {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--primary-text-color);
-    }
-
-    /* ===== TABS ===== */
-    .o_sitter-tabs {
-      display: flex;
-      border-bottom: 2px solid var(--divider-color, #444);
       margin-bottom: var(--o_sitter-spacing-lg);
-      overflow-x: auto;
-      gap: var(--o_sitter-spacing-sm);
     }
 
-    .o_sitter-tab {
-      flex: 0 0 auto;
-      padding: var(--o_sitter-spacing-sm) var(--o_sitter-spacing-md);
-      text-align: center;
+    .o_sitter-header .o_sitter-status-row {
+      flex: 1;
+      margin: 0;
+    }
+
+    .o_sitter-menu-button {
+      appearance: none;
+      background: none;
+      border: none;
+      border-radius: 50%;
+      padding: var(--o_sitter-spacing-sm);
+      color: var(--primary-text-color);
       cursor: pointer;
-      font-size: 13px;
-      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .o_sitter-menu-button:hover {
+      background: var(--secondary-background-color);
+    }
+
+    .o_sitter-menu-button ha-icon {
+      --mdc-icon-size: 24px;
+    }
+
+    /* ===== MENU ===== */
+    /* The Settings tab lists its groups; opening one shows its entities in place. */
+    .o_sitter-menu-item {
+      display: flex;
+      align-items: center;
+      gap: var(--o_sitter-spacing-md);
+      width: 100%;
+      padding: var(--o_sitter-spacing-md);
+      background: none;
+      border: none;
+      border-bottom: 1px solid var(--divider-color);
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--primary-text-color);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .o_sitter-menu-item:hover {
+      background: var(--secondary-background-color);
+    }
+
+    .o_sitter-menu-item ha-icon:first-child {
+      color: var(--state-icon-color, var(--primary-text-color));
+    }
+
+    .o_sitter-menu-item .o_sitter-menu-chevron {
+      margin-left: auto;
       color: var(--secondary-text-color);
-      border-bottom: 3px solid transparent;
-      transition: all 0.2s ease;
-      position: relative;
-    }
-
-    .o_sitter-tab:hover {
-      color: var(--primary-color, #42a5f5);
-      opacity: 0.8;
-    }
-
-    .o_sitter-tab.active {
-      color: var(--primary-color);
-      border-bottom-color: var(--primary-color);
-    }
-
-    .o_sitter-panel {
-      display: none;
-      animation: fadeIn 0.2s ease;
-    }
-
-    .o_sitter-panel.active {
-      display: block;
     }
 
     @keyframes fadeIn {
@@ -177,7 +184,7 @@ class O_SitterCard extends LitElement {
       position: relative;
       width: 200px;
       height: 200px;
-      margin: var(--o_sitter-spacing-lg) auto;
+      margin: 0 auto var(--o_sitter-spacing-lg);
       background: radial-gradient(
         circle,
         var(--secondary-background-color, #393e46) 0 30%,
@@ -431,7 +438,8 @@ class O_SitterCard extends LitElement {
 
   constructor() {
     super();
-    this._activeTab = "control";
+    this._menuOpen = false;
+    this._openSetting = null;
     this._cameraLive = false;
     this._cameraTimer = null;
   }
@@ -465,9 +473,11 @@ class O_SitterCard extends LitElement {
       // Camera Feed
       camera_entity: "camera.o_sitter",
 
-      // PTZ Control (select: Up, Right, Down, Left)
-      ptz_entity: "select.o_sitter_camera_control",
-      ptz_stop_entity: "switch.o_sitter_ptz_stop", // May need to map manually
+      // Camera control: one button per direction (DP 119 is a command, not a setting)
+      ptz_up_entity: "button.o_sitter_camera_up",
+      ptz_right_entity: "button.o_sitter_camera_right",
+      ptz_down_entity: "button.o_sitter_camera_down",
+      ptz_left_entity: "button.o_sitter_camera_left",
 
       // Play Controls
       laser_entity: "select.o_sitter_laser_mode", // For laser patterns
@@ -476,9 +486,10 @@ class O_SitterCard extends LitElement {
       calibrate_entity: "button.o_sitter_gimbal_calibration",
 
       // Status Row
-      battery_entity: "sensor.o_sitter_battery_status_text",
-      hopper_entity: "sensor.o_sitter_hopper_status_text",
-      power_entity: "sensor.o_sitter_power_mode",
+      battery_entity: "sensor.o_sitter_battery",
+      food_storage_entity: "sensor.o_sitter_food_storage",
+      hopper_empty_entity: "binary_sensor.o_sitter_hopper_food_empty",
+      power_entity: "sensor.o_sitter_power",
 
       // Configuration Settings
       volume_entity: "number.o_sitter_volume",
@@ -488,8 +499,8 @@ class O_SitterCard extends LitElement {
 
       // Security Switches
       microphone_entity: "switch.o_sitter_microphone",
-      pet_tracking_entity: "switch.o_sitter_pet_tracking",
-      display_pets_entity: "switch.o_sitter_display_pets",
+      pet_tracking_entity: "switch.o_sitter_automatic_pet_tracking",
+      display_pets_entity: "switch.o_sitter_display_detected_pets",
       leftover_detection_entity: "switch.o_sitter_leftover_detection",
       light_entity: "switch.o_sitter_light",
       time_format_entity: "switch.o_sitter_time_format",
@@ -497,16 +508,13 @@ class O_SitterCard extends LitElement {
       feed_lock_entity: "switch.o_sitter_feed_key_lock",
 
       // Advanced Settings
-      play_time_entity: "number.o_sitter_play_time",
-      reset_duration_entity: "number.o_sitter_reset_duration",
-      timezone_offset_entity: "number.o_sitter_timezone_offset",
+      play_time_entity: "number.o_sitter_pet_summon_duration",
+      reset_duration_entity: "number.o_sitter_device_reset_duration",
+      timezone_offset_entity: "number.o_sitter_time_zone_offset",
 
-      // Diagnostics
-      firmware_entity: "sensor.o_sitter_firmware_version",
-      mac_address_entity: "sensor.o_sitter_mac_address",
-      wifi_network_entity: "sensor.o_sitter_wifi_network",
-      serial_number_entity: "sensor.o_sitter_serial_number",
-      uuid_entity: "sensor.o_sitter_uuid",
+      // Diagnostics (the rest of the device's header: serial, MAC, firmware, is on the
+      // device page, not an entity)
+      wifi_network_entity: "sensor.o_sitter_wi_fi_network",
 
       // Additional custom entities (can be populated in editor)
       config_entities: [
@@ -531,10 +539,6 @@ class O_SitterCard extends LitElement {
     const svc = service.includes(".") ? service.split(".")[1] : service;
     const svcDomain = service.includes(".") ? service.split(".")[0] : domain;
     this._hass.callService(svcDomain, svc, { entity_id: entityId, ...data });
-  }
-
-  _switchTab(tab) {
-    this._activeTab = tab;
   }
 
   _startCameraPolling() {
@@ -596,374 +600,146 @@ class O_SitterCard extends LitElement {
     `;
   }
 
+  _statusIcon(label, entity, variants, fallback) {
+    const state = this._getEntityState(entity)?.state ?? "Unavailable";
+    const text = `${label}: ${state}`;
+    const [, icon, tone] = variants.find(([pattern]) => pattern.test(state)) ?? [null, fallback, ""];
+    return html`<span role="img" aria-label=${text} title=${text} class=${tone}>
+      <ha-icon aria-hidden="true" icon=${`mdi:${icon}`}></ha-icon>
+    </span>`;
+  }
+
   _renderStatusRow() {
     const c = this.config;
-    const hass = this._hass;
-    const battery = hass?.states?.[c.battery_entity]?.state ?? "--";
-    const hopper = hass?.states?.[c.hopper_entity]?.state ?? "--";
-    const power = hass?.states?.[c.power_entity]?.state ?? "--";
-
+    const empty = this._getEntityState(c.hopper_empty_entity)?.state === "on";
     return html`
       <div class="o_sitter-status-row">
-        <div class="o_sitter-status-item">
-          <ha-icon icon="mdi:battery"></ha-icon>
-          <div class="o_sitter-status-label">
-            <div class="o_sitter-status-label-text">Battery</div>
-            <div class="o_sitter-status-value">${battery}</div>
-          </div>
-        </div>
-        <div class="o_sitter-status-item">
-          <ha-icon icon="mdi:silo"></ha-icon>
-          <div class="o_sitter-status-label">
-            <div class="o_sitter-status-label-text">Hopper</div>
-            <div class="o_sitter-status-value">${hopper}</div>
-          </div>
-        </div>
-        <div class="o_sitter-status-item">
-          <ha-icon icon="mdi:power-plug"></ha-icon>
-          <div class="o_sitter-status-label">
-            <div class="o_sitter-status-label-text">Power</div>
-            <div class="o_sitter-status-value">${power}</div>
-          </div>
-        </div>
+        <h2>${c.title || "O Sitter"}</h2>
+        ${this._statusIcon("Battery", c.battery_entity, [
+          [/^(4|no batteries installed|missing)$/i, "battery-off-outline", "warning"],
+          [/^(0|full(?: \(batteries installed\))?|normal)$/i, "battery", "ok"],
+          [/^(low|critical|empty)$/i, "battery-alert", "error"],
+          [/^charging$/i, "battery-charging", "ok"],
+        ], "battery-unknown")}
+        ${this._statusIcon(empty ? "Hopper empty · storage" : "Hopper", c.food_storage_entity, [
+          [/^(1|blocked)$/i, "alert-circle-outline", "warning"],
+          [/^(2|jammed)$/i, "alert-octagon", "error"],
+          [empty ? /.*/ : /^empty$/i, "bowl-outline", "error"],
+          [/^(0|normal|full)$/i, "bowl-mix", "ok"],
+        ], "help-circle-outline")}
+        ${this._statusIcon("Power", c.power_entity, [
+          [/^(ac|dc|usb|mains|external|adapter|plugged in|on)( power)?$/i, "power-plug", "ok"],
+          [/^batter(y|ies)( power| mode)?$/i, "battery-clock-outline", "warning"],
+          [/^(off|disconnected|unplugged)$/i, "power-plug-off", "error"],
+        ], "power")}
       </div>
     `;
   }
 
-  _renderControlPanel() {
+  _renderDirectionPad() {
     const c = this.config;
-    const hass = this._hass;
-
+    // Each direction is a button: DP 119 is a command with no state, so a press always sends
+    // its value (Up after Down included, and the same direction twice).
     const dirs = [
-      { icon: "mdi:arrow-up", top: "10%", left: "50%", def: "Up" },
-      { icon: "mdi:arrow-right", top: "50%", left: "90%", def: "Right" },
-      { icon: "mdi:arrow-down", top: "90%", left: "50%", def: "Down" },
-      { icon: "mdi:arrow-left", top: "50%", left: "10%", def: "Left" },
+      { icon: "mdi:arrow-up", top: "10%", left: "50%", entity: c.ptz_up_entity, label: "Camera up" },
+      { icon: "mdi:arrow-right", top: "50%", left: "90%", entity: c.ptz_right_entity, label: "Camera right" },
+      { icon: "mdi:arrow-down", top: "90%", left: "50%", entity: c.ptz_down_entity, label: "Camera down" },
+      { icon: "mdi:arrow-left", top: "50%", left: "10%", entity: c.ptz_left_entity, label: "Camera left" },
     ];
-
     return html`
-      ${this._renderCamera()}
-      ${this._renderStatusRow()}
-
-      <!-- PTZ Control -->
-      <div class="o_sitter-section">
-        <div class="o_sitter-section-title">
-          <ha-icon icon="mdi:arrow-all"></ha-icon>
-          Camera Control
-        </div>
-        <div class="o_sitter-joystick">
-          ${dirs.map(
-      (d) => html`
-              <ha-icon
-                icon=${d.icon}
-                style="top:${d.top};left:${d.left}"
-                @click=${() => this._call(c.ptz_entity, "select.select_option", { option: d.def })}
-              ></ha-icon>
-            `
-    )}
-          <ha-icon
-            icon="mdi:stop-circle"
-            style="top:50%;left:50%"
-            @click=${() => this._call(c.ptz_stop_entity, "switch.turn_on")}
-          ></ha-icon>
-        </div>
-      </div>
-
-      <!-- Laser & Feeding -->
-      <div class="o_sitter-section">
-        <div class="o_sitter-section-title">
-          <ha-icon icon="mdi:play-circle"></ha-icon>
-          Play & Feed
-        </div>
-
-        ${c.laser_entity
-        ? html`
-                <div class="o_sitter-select-row">
-                  <label>Laser Pattern</label>
-                  ${this._renderEntityRow(c.laser_entity)}
-                </div>
-              `
-        : ""
-      }
-
-        <div class="o_sitter-buttons">
-          <button class="o_sitter-btn" @click=${() => this._call(c.add_food_entity, "number.set_value", { value: 1 })}>
-            <ha-icon icon="mdi:food-drumstick"></ha-icon> Add 1
-          </button>
-          <button class="o_sitter-btn" @click=${() => this._call(c.add_food_entity, "number.set_value", { value: 2 })}>
-            <ha-icon icon="mdi:food-drumstick"></ha-icon> Add 2
-          </button>
-          <button class="o_sitter-btn" @click=${() => this._call(c.add_food_entity, "number.set_value", { value: 4 })}>
-            <ha-icon icon="mdi:food-drumstick"></ha-icon> Add 4
-          </button>
-          ${c.look_at_bowl_entity
-        ? html`<button class="o_sitter-btn" @click=${() => this._call(c.look_at_bowl_entity, "button.press")}>
-                  <ha-icon icon="mdi:camera-iris"></ha-icon> Look at Bowl
-                </button>`
-        : ""
-      }
-        </div>
-      </div>
-
-      <!-- Quick Actions -->
-      <div class="o_sitter-section">
-        <div class="o_sitter-section-title">
-          <ha-icon icon="mdi:lightning-bolt"></ha-icon>
-          Quick Actions
-        </div>
-        <div class="o_sitter-buttons">
-          ${c.calibrate_entity
-        ? html`<button class="o_sitter-btn" @click=${() => this._call(c.calibrate_entity, "button.press")}>
-                  <ha-icon icon="mdi:axis-arrow"></ha-icon> Calibrate
-                </button>`
-        : ""
-      }
-        </div>
+      <div class="o_sitter-joystick">
+        ${dirs.map(
+          (d) => html`
+            <ha-icon
+              icon=${d.icon}
+              style="top:${d.top};left:${d.left}"
+              role="button"
+              aria-label=${d.label}
+              @click=${() => this._call(d.entity, "button.press")}
+            ></ha-icon>
+          `
+        )}
       </div>
     `;
   }
 
-  _renderCameraSettingsPanel() {
+  _settingsGroups() {
     const c = this.config;
-    const hass = this._hass;
-
-    return html`
-      <!-- Night Vision -->
-      ${c.night_vision_entity
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:weather-night"></ha-icon>
-                  Night Vision
-                </div>
-                ${this._renderEntityRow(c.night_vision_entity)}
-              </div>
-            `
-        : ""
-      }
-
-      <!-- Laser Calling -->
-      ${c.laser_call_entity
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:bell-ring"></ha-icon>
-                  Laser Call Sound
-                </div>
-                ${this._renderEntityRow(c.laser_call_entity)}
-              </div>
-            `
-        : ""
-      }
-
-      <!-- Feeding Calling -->
-      ${c.feeding_call_entity
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:bullhorn"></ha-icon>
-                  Feeding Call Sound
-                </div>
-                ${this._renderEntityRow(c.feeding_call_entity)}
-              </div>
-            `
-        : ""
-      }
-
-      <!-- Volume Control -->
-      ${c.volume_entity
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:volume-high"></ha-icon>
-                  Volume
-                </div>
-                ${this._renderEntityRow(c.volume_entity)}
-              </div>
-            `
-        : ""
-      }
-
-      <!-- Laser Motion Track -->
-      ${c.laser_entity
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:laser-pointer"></ha-icon>
-                  Laser Motion Track
-                </div>
-                ${this._renderEntityRow(c.laser_entity)}
-              </div>
-            `
-        : ""
-      }
-
-      ${c.config_entities && c.config_entities.length > 0
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:cog"></ha-icon>
-                  Additional Settings
-                </div>
-                ${this._renderEntityList(c.config_entities)}
-              </div>
-            `
-        : ""
-      }
-    `;
+    return [
+      {
+        key: "camera",
+        icon: "mdi:camcorder",
+        title: "Camera",
+        entities: [c.volume_entity, c.night_vision_entity, c.laser_call_entity, c.feeding_call_entity],
+      },
+      {
+        key: "security",
+        icon: "mdi:shield-home-outline",
+        title: "Security",
+        entities: [
+          c.microphone_entity,
+          c.pet_tracking_entity,
+          c.display_pets_entity,
+          c.private_mode_entity,
+          c.feed_lock_entity,
+          ...(c.security_entities || []),
+        ],
+      },
+      {
+        key: "device",
+        icon: "mdi:cog-outline",
+        title: "Device",
+        entities: [
+          c.leftover_detection_entity,
+          c.light_entity,
+          c.time_format_entity,
+          ...(c.config_entities || []),
+        ],
+      },
+      {
+        key: "advanced",
+        icon: "mdi:tune-variant",
+        title: "Advanced",
+        entities: [c.play_time_entity, c.reset_duration_entity, c.timezone_offset_entity],
+      },
+      {
+        key: "diagnostics",
+        icon: "mdi:stethoscope",
+        title: "Diagnostics",
+        entities: [c.wifi_network_entity, ...(c.diagnostic_entities || [])],
+      },
+    ].filter((group) => group.entities.filter(Boolean).length > 0);
   }
 
-  _renderSecurityPanel() {
-    const c = this.config;
+  _renderSettingsPanel() {
+    const open = this._openSetting;
+    const groups = this._settingsGroups();
 
-    return html`
-      <!-- Microphone -->
-      ${c.microphone_entity
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:microphone"></ha-icon>
-                  Microphone
-                </div>
-                ${this._renderEntityRow(c.microphone_entity)}
-              </div>
+    // The menu: one row per group. The open one is replaced by its entities and a way back,
+    // so the list stays one screen long however many settings a device grows.
+    if (!open || !groups.some((g) => g.key === open)) {
+      return html`
+        <div class="o_sitter-menu">
+          ${groups.map(
+            (g) => html`
+              <button class="o_sitter-menu-item" @click=${() => (this._openSetting = g.key)}>
+                <ha-icon icon=${g.icon}></ha-icon>
+                <span>${g.title}</span>
+                <ha-icon class="o_sitter-menu-chevron" icon="mdi:chevron-right"></ha-icon>
+              </button>
             `
-        : ""
-      }
-
-      <!-- Pet Tracking -->
-      ${c.pet_tracking_entity
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:motion-sensor"></ha-icon>
-                  Automatic Pet Tracking
-                </div>
-                ${this._renderEntityRow(c.pet_tracking_entity)}
-              </div>
-            `
-        : ""
-      }
-
-      <!-- Display Pets -->
-      ${c.display_pets_entity
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:eye"></ha-icon>
-                  Display Detected Pets
-                </div>
-                ${this._renderEntityRow(c.display_pets_entity)}
-              </div>
-            `
-        : ""
-      }
-
-      <!-- Private Mode -->
-      ${c.private_mode_entity
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:eye-off"></ha-icon>
-                  Private Mode
-                </div>
-                ${this._renderEntityRow(c.private_mode_entity)}
-              </div>
-            `
-        : ""
-      }
-
-      <!-- Feed Lock -->
-      ${c.feed_lock_entity
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:lock"></ha-icon>
-                  Feed Key Lock
-                </div>
-                ${this._renderEntityRow(c.feed_lock_entity)}
-              </div>
-            `
-        : ""
-      }
-
-      ${c.security_entities && c.security_entities.length > 0
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:shield-account"></ha-icon>
-                  Security Options
-                </div>
-                ${this._renderEntityList(c.security_entities)}
-              </div>
-            `
-        : ""
-      }
-    `;
-  }
-
-  _renderDiagnosticsPanel() {
-    const c = this.config;
-    const hass = this._hass;
-
-    return html`
-      <!-- Device Status -->
-      <div class="o_sitter-section">
-        <div class="o_sitter-section-title">
-          <ha-icon icon="mdi:information"></ha-icon>
-          Device Status
+          )}
         </div>
-        ${c.firmware_entity ? this._renderEntityRow(c.firmware_entity) : ""}
-        ${c.mac_address_entity ? this._renderEntityRow(c.mac_address_entity) : ""}
-        ${c.uuid_entity ? this._renderEntityRow(c.uuid_entity) : ""}
-        ${c.wifi_network_entity ? this._renderEntityRow(c.wifi_network_entity) : ""}
-        ${c.serial_number_entity ? this._renderEntityRow(c.serial_number_entity) : ""}
-      </div>
+      `;
+    }
 
-      <!-- Advanced Settings -->
-      ${c.play_time_entity || c.reset_duration_entity || c.timezone_offset_entity
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:tune"></ha-icon>
-                  Advanced Settings
-                </div>
-                ${c.play_time_entity ? this._renderEntityRow(c.play_time_entity) : ""}
-                ${c.reset_duration_entity ? this._renderEntityRow(c.reset_duration_entity) : ""}
-                ${c.timezone_offset_entity ? this._renderEntityRow(c.timezone_offset_entity) : ""}
-              </div>
-            `
-        : ""
-      }
-
-      <!-- Misc Settings -->
-      ${c.leftover_detection_entity || c.light_entity || c.time_format_entity
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:cog-outline"></ha-icon>
-                  Device Settings
-                </div>
-                ${c.leftover_detection_entity ? this._renderEntityRow(c.leftover_detection_entity) : ""}
-                ${c.light_entity ? this._renderEntityRow(c.light_entity) : ""}
-                ${c.time_format_entity ? this._renderEntityRow(c.time_format_entity) : ""}
-              </div>
-            `
-        : ""
-      }
-
-      ${c.diagnostic_entities && c.diagnostic_entities.length > 0
-        ? html`
-              <div class="o_sitter-section">
-                <div class="o_sitter-section-title">
-                  <ha-icon icon="mdi:stethoscope"></ha-icon>
-                  Diagnostics
-                </div>
-                ${this._renderEntityList(c.diagnostic_entities)}
-              </div>
-            `
-        : ""
-      }
+    const group = groups.find((g) => g.key === open);
+    return html`
+      <button class="o_sitter-menu-item" @click=${() => (this._openSetting = null)}>
+        <ha-icon icon="mdi:chevron-left"></ha-icon>
+        <span>${group.title}</span>
+      </button>
+      <div class="o_sitter-expansion-body">${this._renderEntityList(group.entities.filter(Boolean))}</div>
     `;
   }
 
@@ -1048,49 +824,62 @@ class O_SitterCard extends LitElement {
 
   render() {
     if (!this.config) return html``;
-    const c = this.config;
-
-    const tabs = [
-      { key: "control", label: "Control", icon: "mdi:play-circle" },
-      { key: "config", label: "Configuration", icon: "mdi:list-settings" },
-      { key: "security", label: "Security", icon: "mdi:shield-account" },
-      { key: "diag", label: "Diagnostics", icon: "mdi:stethoscope" },
-    ];
-
     return html`
-      <ha-card .header=${c.title || "O Sitter"}>
+      <ha-card>
         <div class="o_sitter-wrap">
-          <div class="o_sitter-tabs">
-            ${tabs.map(
-      (t) => html`
-                <div
-                  class="o_sitter-tab ${this._activeTab === t.key ? "active" : ""}"
-                  @click=${() => this._switchTab(t.key)}
-                  title=${t.label}
-                >
-                  ${t.label}
-                </div>
-              `
-    )}
+          <div class="o_sitter-header">
+            ${this._renderStatusRow()}
+            <button
+              class="o_sitter-menu-button"
+              aria-label="Settings"
+              ?aria-expanded=${this._menuOpen}
+              @click=${() => (this._menuOpen = !this._menuOpen)}
+            >
+              <ha-icon icon=${this._menuOpen ? "mdi:close" : "mdi:menu"}></ha-icon>
+            </button>
           </div>
-
-          <div class="o_sitter-panel ${this._activeTab === "control" ? "active" : ""}">
-            ${this._renderControlPanel()}
-          </div>
-
-          <div class="o_sitter-panel ${this._activeTab === "config" ? "active" : ""}">
-            ${this._renderCameraSettingsPanel()}
-          </div>
-
-          <div class="o_sitter-panel ${this._activeTab === "security" ? "active" : ""}">
-            ${this._renderSecurityPanel()}
-          </div>
-
-          <div class="o_sitter-panel ${this._activeTab === "diag" ? "active" : ""}">
-            ${this._renderDiagnosticsPanel()}
-          </div>
+          ${this._menuOpen ? this._renderSettingsPanel() : this._renderMainPanel()}
         </div>
       </ha-card>
+    `;
+  }
+
+  _renderMainPanel() {
+    const c = this.config;
+    return html`
+      ${this._renderCamera()}
+      ${this._renderDirectionPad()}
+      <div class="o_sitter-buttons">
+        ${c.look_at_bowl_entity
+          ? html`<button @click=${() => this._call(c.look_at_bowl_entity, "button.press")}>
+              Look at Bowl
+            </button>`
+          : ""}
+        ${c.calibrate_entity
+          ? html`<button @click=${() => this._call(c.calibrate_entity, "button.press")}>
+              Calibrate
+            </button>`
+          : ""}
+      </div>
+      <div class="o_sitter-section">
+        <div class="o_sitter-section-title">
+          <ha-icon icon="mdi:bowl-mix"></ha-icon>
+          Feed
+        </div>
+        <div class="o_sitter-buttons o_sitter-feed">
+          ${[1, 2, 4].map(
+            (value) => html`
+              <button
+                class="o_sitter-btn"
+                @click=${() => this._call(c.add_food_entity, "number.set_value", { value })}
+              >
+                Feed ${value}
+              </button>
+            `
+          )}
+        </div>
+      </div>
+      ${c.laser_entity ? this._renderEntityRow(c.laser_entity) : ""}
     `;
   }
 }
@@ -1175,51 +964,54 @@ class O_SitterCardEditor extends LitElement {
     return [
       { section: "General" },
       { key: "title", label: "Card Title", type: "text" },
-      { key: "camera_entity", label: "Camera Entity", type: "text" },
 
-      { section: "Control Tab - Camera" },
-      { key: "ptz_entity", label: "PTZ Direction Select Entity", type: "text" },
-      { key: "ptz_stop_entity", label: "PTZ Stop Switch Entity", type: "text" },
-      { key: "night_vision_entity", label: "Night Vision Select Entity", type: "text" },
+      { section: "Status row" },
+      { key: "battery_entity", label: "Battery", type: "text" },
+      { key: "food_storage_entity", label: "Food storage", type: "text" },
+      { key: "hopper_empty_entity", label: "Hopper empty (DP 231)", type: "text" },
+      { key: "power_entity", label: "Power source", type: "text" },
 
-      { section: "Control Tab - Play & Feed" },
-      { key: "laser_entity", label: "Laser Pattern Number Entity", type: "text" },
-      { key: "add_food_entity", label: "Add Food Number Entity", type: "text" },
-      { key: "look_at_bowl_entity", label: "Look at Bowl Button Entity", type: "text" },
-      { key: "calibrate_entity", label: "Calibrate Gimbal Button Entity", type: "text" },
+      { section: "Overview tab" },
+      { key: "add_food_entity", label: "Add food", type: "text" },
+      { key: "laser_entity", label: "Laser mode", type: "text" },
 
-      { section: "Status Row" },
-      { key: "battery_entity", label: "Battery Status Entity", type: "text" },
-      { key: "hopper_entity", label: "Hopper Status Entity", type: "text" },
-      { key: "power_entity", label: "Power Source Entity", type: "text" },
+      { section: "Camera tab" },
+      { key: "camera_entity", label: "Camera", type: "text" },
+      { key: "ptz_up_entity", label: "Camera up", type: "text" },
+      { key: "ptz_right_entity", label: "Camera right", type: "text" },
+      { key: "ptz_down_entity", label: "Camera down", type: "text" },
+      { key: "ptz_left_entity", label: "Camera left", type: "text" },
+      { key: "look_at_bowl_entity", label: "Look at bowl", type: "text" },
+      { key: "calibrate_entity", label: "Gimbal calibration", type: "text" },
 
-      { section: "Camera & Feeding Tab" },
-      { key: "volume_entity", label: "Volume Number Entity", type: "text" },
-      { key: "laser_call_entity", label: "Laser Call Sound Select Entity", type: "text" },
-      { key: "feeding_call_entity", label: "Feeding Call Sound Select Entity", type: "text" },
-      { key: "config_entities", label: "Additional Entities (one per line)", type: "list" },
+      { section: "Settings tab — Camera" },
+      { key: "volume_entity", label: "Volume", type: "text" },
+      { key: "night_vision_entity", label: "Night vision", type: "text" },
+      { key: "laser_call_entity", label: "Laser call sound", type: "text" },
+      { key: "feeding_call_entity", label: "Feeding call voice", type: "text" },
 
-      { section: "Security Tab" },
-      { key: "microphone_entity", label: "Microphone Switch Entity", type: "text" },
-      { key: "pet_tracking_entity", label: "Pet Tracking Switch Entity", type: "text" },
-      { key: "display_pets_entity", label: "Display Detected Pets Switch Entity", type: "text" },
-      { key: "leftover_detection_entity", label: "Leftover Detection Switch Entity", type: "text" },
-      { key: "light_entity", label: "Light/LED Switch Entity", type: "text" },
-      { key: "time_format_entity", label: "Time Format Switch Entity", type: "text" },
-      { key: "private_mode_entity", label: "Private Mode Switch Entity", type: "text" },
-      { key: "feed_lock_entity", label: "Feed Key Lock Switch Entity", type: "text" },
-      { key: "security_entities", label: "Additional Entities (one per line)", type: "list" },
+      { section: "Settings tab — Security" },
+      { key: "microphone_entity", label: "Microphone", type: "text" },
+      { key: "pet_tracking_entity", label: "Automatic pet tracking", type: "text" },
+      { key: "display_pets_entity", label: "Display detected pets", type: "text" },
+      { key: "private_mode_entity", label: "Private mode", type: "text" },
+      { key: "feed_lock_entity", label: "Feed key lock", type: "text" },
+      { key: "security_entities", label: "More security entities (one per line)", type: "list" },
 
-      { section: "Diagnostics Tab" },
-      { key: "firmware_entity", label: "Firmware Version Sensor Entity", type: "text" },
-      { key: "mac_address_entity", label: "MAC Address Sensor Entity", type: "text" },
-      { key: "wifi_network_entity", label: "WiFi Network Sensor Entity", type: "text" },
-      { key: "serial_number_entity", label: "Serial Number Sensor Entity", type: "text" },
-      { key: "uuid_entity", label: "UUID Sensor Entity", type: "text" },
-      { key: "play_time_entity", label: "Laser Pet Summon Duration Entity", type: "text" },
-      { key: "reset_duration_entity", label: "Device Reset Duration Entity", type: "text" },
-      { key: "timezone_offset_entity", label: "Timezone Offset Entity", type: "text" },
-      { key: "diagnostic_entities", label: "Additional Entities (one per line)", type: "list" },
+      { section: "Settings tab — Device" },
+      { key: "leftover_detection_entity", label: "Leftover detection", type: "text" },
+      { key: "light_entity", label: "Light", type: "text" },
+      { key: "time_format_entity", label: "Time format", type: "text" },
+      { key: "config_entities", label: "More device entities (one per line)", type: "list" },
+
+      { section: "Settings tab — Advanced" },
+      { key: "play_time_entity", label: "Pet summon duration", type: "text" },
+      { key: "reset_duration_entity", label: "Device reset duration", type: "text" },
+      { key: "timezone_offset_entity", label: "Time zone offset", type: "text" },
+
+      { section: "Settings tab — Diagnostics" },
+      { key: "wifi_network_entity", label: "Wi-Fi network", type: "text" },
+      { key: "diagnostic_entities", label: "More diagnostic entities (one per line)", type: "list" },
     ];
   }
 

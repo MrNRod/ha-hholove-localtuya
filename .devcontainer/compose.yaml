@@ -1,0 +1,13 @@
+name: ositter-preview
+services:
+  ha:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    ports:
+      - '127.0.0.1:8124:8123'
+    volumes:
+      - preview:/config
+      - ./ha/configuration.yaml:/config/configuration.yaml:ro
+      - ./ha/dashboard.yaml:/config/dashboard.yaml:ro
+      - ../o_sitter.js:/config/www/o_sitter.js:ro
+volumes:
+  preview:

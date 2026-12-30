@@ -1,0 +1,6 @@
+{
+  "name": "O Sitter preview",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "runArgs": ["--publish", "127.0.0.1:8000:8000"],
+  "postStartCommand": "nohup python -m http.server 8000 --bind 0.0.0.0 >/tmp/o-sitter-preview.log 2>&1 </dev/null &"
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O Sitter · Local preview</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css">
+<style>
+  body { font: 15px system-ui; max-width: 420px; margin: 6vh auto; padding: 12px; background: #edf2f5; color: #182930; --primary-color: #007e89; --primary-text-color: #182930; --secondary-text-color: #536772; --card-background-color: white; --secondary-background-color: #e4eff0; --divider-color: #dce3e7; }
+  ha-card { display:block; background:white; border-radius:16px; box-shadow:0 4px 18px #16304212; margin:18px 0; }
+  select { padding:6px; }
+  output { overflow-wrap:anywhere; }
+</style>
+<label>Battery · DP 238 <select id="battery"><option value="0">0 — Full</option><option value="4">4 — Absent</option><option>1</option><option>2</option><option>3</option><option>unavailable</option></select></label><br>
+<label>Storage · DP 239 <select id="storage"><option value="0">0 — Normal</option><option value="1">1 — Blocked</option><option value="2">2 — Jammed</option><option>unavailable</option></select></label><br>
+<label>Empty · DP 231 <input id="empty" type="checkbox"></label><br>
+<label>Power · DP 249 <input id="power" placeholder="Observed value"></label>
+<o_sitter-card></o_sitter-card>
+<output>Preview only. Actions never reach a device.</output>
+<script type="module">
+  import './o-sitter.js';
+  customElements.define('ha-icon', class extends HTMLElement {
+    static observedAttributes = ['icon'];
+    attributeChangedCallback(_, old, icon) {
+      this.className = 'mdi ' + icon.replace(':', '-');
+      this.style.fontSize = 'var(--mdc-icon-size, 24px)';
+    }
+  });
+  customElements.define('ha-switch', class extends HTMLElement {
+    connectedCallback() {
+      this.innerHTML = '<input type="checkbox" role="switch">';
+      this.firstChild.checked = this.checked;
+      this.firstChild.onchange = () => { this.checked = this.firstChild.checked; };
+    }
+  });
+  customElements.define('ha-control-slider', class extends HTMLElement {
+    connectedCallback() {
+      this.innerHTML = '<input type="range">';
+      const input = this.firstChild;
+      Object.assign(input, { min:this.getAttribute("min"), max:this.getAttribute("max"), step:this.getAttribute("step"), value:this.value });
+      input.oninput = () => this.dispatchEvent(new CustomEvent('value-changed', {detail:{value:input.valueAsNumber}}));
+    }
+  });
+  const card = document.querySelector('o_sitter-card');
+  const config = card.constructor.getStubConfig();
+  card.setConfig(config);
+  await card.updateComplete;
+  card.shadowRoot.append(document.querySelector('link[rel="stylesheet"]').cloneNode());
+  const states = {};
+  for (const id of Object.values(config).flat().filter(id => id.includes('.'))) {
+    const [domain, name] = id.split('.');
+    const options = id === config.laser_entity ? ['Off', 'Rectangle', 'Diamond', 'Triangle', 'Random'] : ['Auto', 'On', 'Off'];
+    const friendly_name = name.replace(/^o_sitter_/, '').replaceAll('_', ' ').replace(/^./, c => c.toUpperCase());
+    states[id] = {state: ({number:'25', switch:'off', select:options[0]})[domain] ?? 'Demo', attributes:{friendly_name, options, min:0, max:100, step:1}};
+  }
+  states[config.camera_entity].attributes.entity_picture = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#253943"/><text x="320" y="180" fill="white" text-anchor="middle" font-size="24">Simulated camera</text></svg>') + '#mock';
+  function callService(domain, service, data) {
+    document.querySelector('output').textContent = `${domain}.${service} ${JSON.stringify(data)}`;
+    const entity = states[data.entity_id];
+    if (entity) entity.state = String(data.value ?? data.option ?? ({turn_on:'on', turn_off:'off'})[service] ?? entity.state);
+    refresh();
+  }
+  function refresh() { card.hass = {states, callService}; }
+  function updateStatus() {
+    states[config.battery_entity].state = document.querySelector('#battery').value;
+    states[config.hopper_entity].state = document.querySelector('#storage').value;
+    states[config.power_entity].state = document.querySelector('#power').value.trim() || 'unknown';
+    states['binary_sensor.o_sitter_hopper_food_empty'].state = document.querySelector('#empty').checked ? 'on' : 'off';
+    refresh();
+  }
+  document.querySelectorAll('label input, label select').forEach(control => control.oninput = updateStatus);
+  updateStatus();
+</script>
+</html>

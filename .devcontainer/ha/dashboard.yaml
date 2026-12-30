@@ -1,0 +1,24 @@
+views:
+  - title: Preview
+    cards:
+      - type: custom:o_sitter-card
+        title: O Sitter
+        camera_entity: camera.preview
+        battery_entity: input_select.battery_raw
+        hopper_entity: input_select.storage_raw
+        hopper_empty_entity: input_boolean.hopper_empty
+        power_entity: input_text.power_raw
+        add_food_entity: number.preview_portions
+        laser_entity: select.laser_mode
+        microphone_entity: switch.microphone
+        config_entities: [input_text.power_raw]
+        diagnostic_entities: [input_select.battery_raw, input_select.storage_raw, input_boolean.hopper_empty]
+      - type: entities
+        title: Simulated device · no hardware
+        show_header_toggle: false
+        entities:
+          - input_select.battery_raw
+          - input_select.storage_raw
+          - input_boolean.hopper_empty
+          - input_text.power_raw
+          - input_number.portions
