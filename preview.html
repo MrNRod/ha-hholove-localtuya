@@ -17,7 +17,7 @@
 <o_sitter-card></o_sitter-card>
 <output>Preview only. Actions never reach a device.</output>
 <script type="module">
-  import './o-sitter.js';
+  import './custom_components/hholove_localtuya/www/o-sitter.js';
   customElements.define('ha-icon', class extends HTMLElement {
     static observedAttributes = ['icon'];
     attributeChangedCallback(_, old, icon) {
@@ -62,7 +62,7 @@
   function refresh() { card.hass = {states, callService}; }
   function updateStatus() {
     states[config.battery_entity].state = document.querySelector('#battery').value;
-    states[config.hopper_entity].state = document.querySelector('#storage').value;
+    states[config.food_storage_entity].state = document.querySelector('#storage').value;
     states[config.power_entity].state = document.querySelector('#power').value.trim() || 'unknown';
     states['binary_sensor.o_sitter_hopper_food_empty'].state = document.querySelector('#empty').checked ? 'on' : 'off';
     refresh();

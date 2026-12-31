@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HHOLOVE for LocalTuya",
+        "description": "Enable the bundled O Sitter card. After setup, add /hholove_localtuya/o-sitter.js as a JavaScript Module in your dashboard resources. Configure the device in LocalTuya and load the bundled YAML separately, following the README."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "The O Sitter card server is already configured."
+    }
+  }
+}

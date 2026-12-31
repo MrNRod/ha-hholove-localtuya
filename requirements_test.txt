@@ -1,0 +1,4 @@
+# Development only. Match the live Home Assistant service; no vendor credentials needed.
+homeassistant==2026.12.4
+pytest==8.3.5
+ruff==0.17.8

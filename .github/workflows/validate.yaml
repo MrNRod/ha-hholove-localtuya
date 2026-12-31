@@ -1,0 +1,41 @@
+name: Validate
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * *"
+permissions:
+  contents: read
+jobs:
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+  marketplace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+          comment: false
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: git diff --exit-code -- custom_components/hholove_localtuya/www/o-sitter.js
+      - name: Test on minimum and current Home Assistant
+        run: |
+          set -e
+          for version in 2025.8.0 stable; do
+            docker run --rm -v "$PWD:/repo:ro" -w /repo \
+              --entrypoint python "ghcr.io/home-assistant/home-assistant:$version" \
+              -m unittest discover -s tests -v
+          done

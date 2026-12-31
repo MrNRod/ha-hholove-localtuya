@@ -5,7 +5,7 @@ views:
         title: O Sitter
         camera_entity: camera.preview
         battery_entity: input_select.battery_raw
-        hopper_entity: input_select.storage_raw
+        food_storage_entity: input_select.storage_raw
         hopper_empty_entity: input_boolean.hopper_empty
         power_entity: input_text.power_raw
         add_food_entity: number.preview_portions

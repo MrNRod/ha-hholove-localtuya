@@ -1,0 +1,15 @@
+{
+  "name": "hholove-localtuya-card",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/o-sitter.js --bundle --format=esm --target=es2022 --minify --legal-comments=inline --outfile=custom_components/hholove_localtuya/www/o-sitter.js"
+  },
+  "dependencies": {
+    "lit": "3.3.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

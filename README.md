@@ -2,9 +2,9 @@
 
 Local controls and a Lovelace card for the **HHOLOVE O Sitter** pet feeder/camera, using [hass-localtuya](https://github.com/xZetsubou/hass-localtuya). Includes device definitions, templates that unpack shared settings, and scripts that preserve unrelated settings when writing changes.
 
-[![Add to Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MrNRod&repository=ha-hholove-localtuya&category=plugin)
+[![Add to Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MrNRod&repository=ha-hholove-localtuya&category=integration)
 
-**Installation status:** the button opens the Marketplace repository flow, but the current file layout is not ready for automatic installation. Use the manual steps below. [Older HACS link](https://my.home-assistant.io/redirect/hacs_repository/?owner=MrNRod&repository=ha-hholove-localtuya&category=plugin).
+**Install as an integration.** Marketplace downloads the card, templates, and scripts together. It does **not** add a dashboard resource or load the YAML; follow the setup steps below. [Older HACS link](https://my.home-assistant.io/redirect/hacs_repository/?owner=MrNRod&repository=ha-hholove-localtuya&category=integration).
 
 [Install](#installation) · [Card setup](#card-setup) · [DP reference](#dp-reference) · [Local preview](#local-preview) · [Tuya Local](#using-tuya-local)
 
@@ -28,17 +28,26 @@ All assets are in [`custom_components/hholove_localtuya/`](custom_components/hho
 | `templates/o-sitter.yaml` | LocalTuya device definition |
 | `o-sitter-template.yaml` | Decoded sensors, switches, numbers, and selects |
 | `o-sitter-script.yaml` | Queued config writes and call-sound updates |
-| `o-sitter.js` | Lovelace card |
+| `www/o-sitter.js` | Built Lovelace card, including Lit |
+| `manifest.json`, `__init__.py`, `config_flow.py` | Integration setup and static card serving |
 
-This is an asset bundle, not a loadable integration. Automatic Marketplace installation still needs [compatible packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/); `hacs.json` alone does not install these files.
+### 1. Install and enable the integration
 
-### 1. Add the device template
+Use the Marketplace button above, choose **Integration**, and download the repository. Alternatively, copy `custom_components/hholove_localtuya/` into `<config>/custom_components/` and restart Home Assistant.
 
-Copy `templates/o-sitter.yaml` from the asset folder to `<config>/custom_components/localtuya/templates/`. Restart Home Assistant, then select O Sitter when adding the device in LocalTuya.
+Add **HHOLOVE for LocalTuya** under **Settings → Devices & services → Add integration**. One entry serves the card for all feeders; it does not ask for device credentials or replace LocalTuya.
+
+[![Set up HHOLOVE for LocalTuya](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=hholove_localtuya)
+
+This follows the [integration frontend guide](https://contributors.home-assistant.io/marketplace/guides/integrations/#bring-your-own-frontend-code): only `www/` is served, at `/hholove_localtuya/`. Dashboard registration is manual. Unlike a [dashboard plugin](https://contributors.home-assistant.io/marketplace/guides/dashboard/), Marketplace installs the whole integration folder and creates no resource entry.
+
+### 2. Add the device template
+
+Copy `templates/o-sitter.yaml` from the installed integration folder to `<config>/custom_components/localtuya/templates/`. Restart Home Assistant, then select O Sitter when adding the device in LocalTuya.
 
 For older installations, replace the DP 233/251 LocalTuya selects with raw sensors before loading the template selects to avoid entity ID conflicts.
 
-### 2. Add the device ID
+### 3. Add the device ID
 
 In `<config>/secrets.yaml`:
 
@@ -46,9 +55,16 @@ In `<config>/secrets.yaml`:
 o_sitter_device_id: bf0123456789abcdef
 ```
 
-### 3. Load scripts and entities
+### 4. Load scripts and entities
 
-Merge `o-sitter-script.yaml` into `scripts.yaml` and `o-sitter-template.yaml` into your `template:` configuration, or load them with `!include`. Reload scripts and template entities afterward.
+Merge the installed `o-sitter-script.yaml` into `scripts.yaml` and `o-sitter-template.yaml` into your `template:` configuration, or reference them with `!include`. For a new configuration:
+
+```yaml
+script: !include custom_components/hholove_localtuya/o-sitter-script.yaml
+template: !include custom_components/hholove_localtuya/o-sitter-template.yaml
+```
+
+If you already have `script:` or `template:`, merge into those sections instead of adding duplicate keys. Reload scripts and template entities afterward. Keep custom edits in your own configuration files: Marketplace updates replace the integration folder.
 
 Match these source entity IDs to those created by LocalTuya:
 
@@ -64,11 +80,11 @@ Match these source entity IDs to those created by LocalTuya:
 
 `script.o_sitter_set_config` serializes DP 246 updates and waits for each device echo. `script.o_sitter_set_sound` changes only the filename in the device's existing sound payload.
 
-### 4. Add the card
+### 5. Register the card
 
-Copy `o-sitter.js` to `<config>/www/community/o_sitter/o-sitter.js`. Under **Settings → Dashboards → Resources**, add:
+After enabling the integration, open **Settings → Dashboards → Resources** (enable Advanced Mode in your profile if needed) and add:
 
-- URL: `/local/community/o_sitter/o-sitter.js`
+- URL: `/hholove_localtuya/o-sitter.js?v=0.1.0`
 - Type: **JavaScript Module**
 
 Add a `custom:o_sitter-card` and assign its entities in the visual editor.
@@ -88,7 +104,7 @@ Add a `custom:o_sitter-card` and assign its entities in the visual editor.
 
 See `getStubConfig()` in the card for all mappings. Add firmware, MAC, serial, or UUID sensors to `diagnostic_entities` if wanted.
 
-**Upgrading:** replace `hopper_entity` with `food_storage_entity` and the old `ptz_entity` select with the four button fields. There is no PTZ stop control. The filename is now `o-sitter.js`; update the resource URL, remove the old resource entry, and hard-refresh.
+**Upgrading:** replace `hopper_entity` with `food_storage_entity` and the old `ptz_entity` select with the four button fields. There is no PTZ stop control. Replace any old `/local/community/…` resource with `/hholove_localtuya/o-sitter.js?v=0.1.0` and hard-refresh. Keep only one resource entry for this card.
 
 ## DP reference
 
@@ -171,25 +187,32 @@ DP 233/251 payloads contain vendor storage credentials. Preserve those fields wh
 
 ## Local preview
 
-The preview files still need these updates after the asset move:
-
-| File | Required change |
-|---|---|
-| `.devcontainer/compose.yaml` | Card mount: `../custom_components/hholove_localtuya/o-sitter.js:/config/www/o_sitter.js:ro` |
-| `.devcontainer/ha/dashboard.yaml` | Rename `hopper_entity` to `food_storage_entity` |
-| `preview.html` | Import `./custom_components/hholove_localtuya/o-sitter.js`; replace both `config.hopper_entity` references with `config.food_storage_entity` |
-
-Then start the Home Assistant preview:
+The devcontainer follows the TinyTuya setup: **Home Assistant 2026.12.4** runs in `ha`; **Python 3.14**, pytest, Ruff, and Node 22 run in `dev`. Open the folder with VS Code's **Reopen in Container**, or run:
 
 ```sh
-docker compose -f .devcontainer/compose.yaml up -d
+docker compose -f .devcontainer/compose.yaml up -d --build --wait
+docker compose -f .devcontainer/compose.yaml exec dev pytest
+docker compose -f .devcontainer/compose.yaml exec dev ruff check .
 ```
 
-Open [Home Assistant](http://127.0.0.1:8124/), create a test account, then open [O Sitter](http://127.0.0.1:8124/o-sitter/0). Feeding, laser mode, microphone, and status inputs are simulated; no hardware or live camera is connected. Lit loads from jsDelivr. Hard-refresh after card edits.
+The first start installs test dependencies and builds the card. Later starts reuse the Python environment; changes to `requirements_test.txt` refresh it.
 
-For the standalone mock preview, run `python3 -m http.server 8000 --bind 127.0.0.1` and open [preview.html](http://127.0.0.1:8000/preview.html).
+Open [Home Assistant](http://127.0.0.1:8125/), create a test account, then open **Card preview** in the sidebar ([direct link](http://127.0.0.1:8125/card-preview/0)). Feeding, laser, microphone, and status helpers are simulated; no feeder or vendor account is needed. No live camera is configured. Port **8125** and separate volumes let this run alongside TinyTuya on 8124. Set `HA_PORT` to override the host port; VS Code can also forward `ha:8123` from its Ports panel.
 
-Stop Home Assistant with `docker compose -f .devcontainer/compose.yaml down`. Add `-v` only to erase preview data, including the test account.
+The whole integration is bind-mounted. Add **HHOLOVE for LocalTuya** under **Settings → Devices & services** to test its setup flow and `/hholove_localtuya/o-sitter.js` endpoint. The preview loads the same bundle through an explicit `/local/` resource so it works before setup. For testing the integration URL in the dashboard, replace the preview resource in `.devcontainer/ha/configuration.yaml`; do not load both URLs together.
+
+After Python edits, restart Home Assistant. After card edits, rebuild and hard-refresh the browser:
+
+```sh
+docker compose -f .devcontainer/compose.yaml restart ha
+docker compose -f .devcontainer/compose.yaml exec dev npm run build
+```
+
+For hardware testing, install hass-localtuya separately in this test instance and follow [Installation](#installation). On Docker Desktop, UDP discovery may not cross the container network; use the feeder's LAN address. The Python test environment and Home Assistant data are independent of your host setup.
+
+Stop with `docker compose -f .devcontainer/compose.yaml down`. Accounts persist in `hholove-localtuya-dev_ha-config`; use `down -v` only to erase this environment's data. The older `ositter-preview_preview` volume is untouched. To reuse it, stop the old preview and set `HA_CONFIG_VOLUME=ositter-preview_preview` consistently for Compose commands.
+
+The fast standalone mock remains available: run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository and open [preview.html](http://127.0.0.1:8000/preview.html). No containers or hardware are required for that preview.
 
 ## Using Tuya Local
 
@@ -206,8 +229,16 @@ Tuya Local's **Camera pet feeder** profile (`ct_cmwos_ositter_camera_petfeeder`)
 
 Other profile controls include image flip, timestamp overlay, motion sensitivity, recording mode, and SD format status. Availability depends on firmware.
 
+## Updates, removal, and releases
+
+After an update, restart Home Assistant and hard-refresh the browser. Update the manual resource's `?v=` suffix to the installed release version if the browser keeps an old card. Recopy the LocalTuya device template when its contents change; copied YAML is not updated automatically.
+
+To remove: remove the card resource and any YAML includes, scripts, or template entities using this bundle; remove the **HHOLOVE for LocalTuya** entry; uninstall it in Marketplace and restart. LocalTuya and its device configuration remain separate.
+
+CI runs hassfest, Marketplace validation (`category: integration`), bundle reproducibility, and integration tests. Before publishing, run the checks and set matching versions in `manifest.json`, `package.json`, the lockfile, and the README resource URL. Tag the release with that version. The built card and all runtime assets must be committed inside `custom_components/hholove_localtuya/`; users do not run npm. The GitHub repository also needs a description, topics, issues enabled, and a passing validation run before catalog submission.
+
 ## Sources and license
 
-Built on [hass-localtuya](https://github.com/xZetsubou/hass-localtuya), descended from [rospogrigio/localtuya](https://github.com/rospogrigio/localtuya). The card uses [Lit](https://lit.dev/) via jsDelivr. Device findings come from the HHOLOVE lab and TinyTuya project linked in the [DP reference](#dp-reference).
+Built on [hass-localtuya](https://github.com/xZetsubou/hass-localtuya), descended from [rospogrigio/localtuya](https://github.com/rospogrigio/localtuya). The card bundles [Lit](https://lit.dev/); its licenses ship in `www/THIRD_PARTY_LICENSES.txt`. Device findings come from the HHOLOVE lab and TinyTuya project linked in the [DP reference](#dp-reference).
 
 [Apache License 2.0](LICENSE).

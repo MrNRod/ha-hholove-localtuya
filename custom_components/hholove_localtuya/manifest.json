@@ -1,0 +1,22 @@
+{
+  "domain": "hholove_localtuya",
+  "name": "HHOLOVE for LocalTuya",
+  "categories": [
+    "pets"
+  ],
+  "codeowners": [
+    "@MrNRod"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
+  "documentation": "https://github.com/MrNRod/ha-hholove-localtuya",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/MrNRod/ha-hholove-localtuya/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

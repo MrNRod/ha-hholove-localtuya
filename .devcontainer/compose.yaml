@@ -1,13 +1,51 @@
-name: ositter-preview
+# Real Home Assistant plus an editor/test container, matching the TinyTuya workflow.
+# Port 8125 and separate volumes let both projects run at the same time.
+name: hholove-localtuya-dev
+
 services:
   ha:
-    image: ghcr.io/home-assistant/home-assistant:stable
+    image: ghcr.io/home-assistant/home-assistant:2026.12.4
     ports:
-      - '127.0.0.1:8124:8123'
+      - "127.0.0.1:${HA_PORT:-8125}:8123"
     volumes:
-      - preview:/config
+      - ha-config:/config
+      - ../custom_components/hholove_localtuya:/config/custom_components/hholove_localtuya:ro
       - ./ha/configuration.yaml:/config/configuration.yaml:ro
-      - ./ha/dashboard.yaml:/config/dashboard.yaml:ro
-      - ../o_sitter.js:/config/www/o_sitter.js:ro
+      - ./ha/dashboard.yaml:/config/card-preview.yaml:ro
+      - ../custom_components/hholove_localtuya/www:/config/www/hholove_localtuya:ro
+    environment:
+      TZ: America/Chicago
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8123/', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      start_period: 60s
+      retries: 12
+
+  dev:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    working_dir: /workspaces/ha-hholove-localtuya
+    volumes:
+      - ..:/workspaces/ha-hholove-localtuya
+      - dev-venv:/opt/hholove-localtuya-venv
+      - node-modules:/workspaces/ha-hholove-localtuya/node_modules
+    environment:
+      PATH: /opt/hholove-localtuya-venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      PYTHONUNBUFFERED: "1"
+    entrypoint: ["/bin/bash", "/workspaces/ha-hholove-localtuya/.devcontainer/dev-entrypoint.sh"]
+    depends_on:
+      - ha
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/hholove-localtuya-dev-ready"]
+      interval: 5s
+      timeout: 5s
+      start_period: 180s
+      retries: 60
+
 volumes:
-  preview:
+  ha-config:
+    name: ${HA_CONFIG_VOLUME:-hholove-localtuya-dev_ha-config}
+  dev-venv:
+  node-modules:

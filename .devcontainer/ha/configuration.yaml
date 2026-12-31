@@ -1,15 +1,28 @@
-frontend:
+# Real Home Assistant UI, with simulated controls and no feeder credentials.
+# Persistent accounts and registries live in the ha-config Docker volume.
+default_config:
+
+homeassistant:
+  name: HHOLOVE LocalTuya dev
+
+logger:
+  default: warning
+  logs:
+    custom_components.hholove_localtuya: debug
+
+# Explicit preview resource; works before the integration is configured.
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /local/o_sitter.js
+    - url: /local/hholove_localtuya/o-sitter.js
       type: module
   dashboards:
-    o-sitter:
+    card-preview:
       mode: yaml
-      title: O Sitter
+      title: Card preview
+      icon: mdi:paw
       show_in_sidebar: true
-      filename: dashboard.yaml
+      filename: card-preview.yaml
 
 input_select:
   battery_raw:
