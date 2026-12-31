@@ -1,141 +1,213 @@
-# O Sitter for hass-localtuya
+# HHOLOVE for LocalTuya
 
-Home Assistant assets for the **HHOLOVE O Sitter** pet feeder/camera, built on top of the [hass-localtuya](https://github.com/xZetsubou/hass-localtuya) custom integration. Lets you control and monitor the O Sitter entirely locally, with a purpose-built Lovelace dashboard card.
+Local controls and a Lovelace card for the **HHOLOVE O Sitter** pet feeder/camera, using [hass-localtuya](https://github.com/xZetsubou/hass-localtuya). Includes device definitions, templates that unpack shared settings, and scripts that preserve unrelated settings when writing changes.
 
-The O Sitter's Tuya DPs pack several settings into single JSON/string blobs instead of exposing them individually (e.g. mic, pet tracking, and LED state are all bits inside one DP). This project decodes those into normal Home Assistant entities and ships a dashboard card to control them.
+[![Add to Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MrNRod&repository=ha-hholove-localtuya&category=plugin)
 
-Distributed as a [Home Assistant Marketplace](https://hacs.xyz/) custom repository (category: Plugin) — see [Installation](#installation).
+**Installation status:** the button opens the Marketplace repository flow, but the current file layout is not ready for automatic installation. Use the manual steps below. [Older HACS link](https://my.home-assistant.io/redirect/hacs_repository/?owner=MrNRod&repository=ha-hholove-localtuya&category=plugin).
 
-## Contents
+[Install](#installation) · [Card setup](#card-setup) · [DP reference](#dp-reference) · [Local preview](#local-preview) · [Tuya Local](#using-tuya-local)
 
-| Path | Purpose |
-|---|---|
-| `custom_components/localtuya/templates/o_sitter.yaml` | LocalTuya **device template** — the full DP catalog (selects, numbers, switches, buttons, sensors) for the O Sitter, so it can be picked from the product list when adding the device. |
-| `templates/o_sitter.yaml` | Home Assistant `template:` entities that unpack the O Sitter's JSON/string DPs into individual sensors, switches, numbers, and a select, writing back via `localtuya.set_dp`. |
-| `scripts/o_sitter.yaml` | Two scripts: `o_sitter_set_config` (the single, queued write path for every setting packed into DP 246) and `o_sitter_set_sound` (swaps the sound in DPs 233/251). The switches, numbers and selects above call them. |
-| `o_sitter.js` | Custom Lovelace card `custom:o_sitter-card` — a tabbed dashboard (Feed / Camera / Settings / Security / Info) for the decoded entities. Lives at repo root so the Marketplace (category: Plugin) can discover and install it. |
+## Features
 
-## Requirements
+- Camera snapshots with start/stop polling, four direction buttons, Look at Bowl, and calibration
+- Quick-feed buttons (1, 2, 4), laser patterns, and battery/hopper/power icons
+- Settings menu: Camera, Security, Device, Advanced, and Diagnostics
+- Visual editor for entity mappings and extra settings/diagnostic entities
 
-- Home Assistant
-- [hass-localtuya](https://github.com/xZetsubou/hass-localtuya) installed, with the O Sitter added as a local Tuya device (local key + device ID via the Tuya IoT platform, per the LocalTuya docs)
+Camera images require a separately configured `camera` entity. Direction controls require four button entities; the bundled device template still exposes PTZ as a select.
 
 ## Installation
 
-### Installing via the Marketplace
+Requires **Home Assistant 2025.8.0+** and **hass-localtuya**, with the O Sitter added using its device ID and local key.
 
-This repo carries the Marketplace manifest (`hacs.json`, category: Plugin), so it can be added under Settings → Marketplace → Custom repositories using this repo's URL. The Marketplace will install `o_sitter.js` as a Lovelace resource automatically.
+All assets are in [`custom_components/hholove_localtuya/`](custom_components/hholove_localtuya/):
 
-The LocalTuya device template and the `template:` YAML below are **not** installed by the Marketplace (its plugins only manage the frontend resource) — copy those in manually per steps 1–3.
+| File | Purpose |
+|---|---|
+| `templates/o-sitter.yaml` | LocalTuya device definition |
+| `o-sitter-template.yaml` | Decoded sensors, switches, numbers, and selects |
+| `o-sitter-script.yaml` | Queued config writes and call-sound updates |
+| `o-sitter.js` | Lovelace card |
 
-### 1. LocalTuya device template (optional, speeds up device setup)
+This is an asset bundle, not a loadable integration. Automatic Marketplace installation still needs [compatible packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/); `hacs.json` alone does not install these files.
 
-Copy `custom_components/localtuya/templates/o_sitter.yaml` into `<config>/custom_components/localtuya/templates/`, then restart Home Assistant. When adding the O Sitter in the LocalTuya config flow, pick it from the product template list to auto-fill all DPs.
+### 1. Add the device template
 
-If you added the device with an earlier version of this template, it has LocalTuya `select` entities for DPs 233 and 251. Remove them (and add sensors for those two DPs) before loading the template selects, or the entity IDs will clash.
+Copy `templates/o-sitter.yaml` from the asset folder to `<config>/custom_components/localtuya/templates/`. Restart Home Assistant, then select O Sitter when adding the device in LocalTuya.
 
-### 2. Device ID secret
+For older installations, replace the DP 233/251 LocalTuya selects with raw sensors before loading the template selects to avoid entity ID conflicts.
 
-Add your O Sitter's Tuya device ID to `<config>/secrets.yaml`:
+### 2. Add the device ID
+
+In `<config>/secrets.yaml`:
 
 ```yaml
 o_sitter_device_id: bf0123456789abcdef
 ```
 
-The templates and script read it with `!secret o_sitter_device_id`, so you never edit the device ID into the YAML itself.
+### 3. Load scripts and entities
 
-### 3. Script and template entities
+Merge `o-sitter-script.yaml` into `scripts.yaml` and `o-sitter-template.yaml` into your `template:` configuration, or load them with `!include`. Reload scripts and template entities afterward.
 
-- Merge `scripts/o_sitter.yaml` into your scripts (`scripts.yaml`, or under `script:` via `!include`). It defines `script.o_sitter_set_config`.
-- Merge `templates/o_sitter.yaml` into your `template:` configuration (directly in `configuration.yaml`, or via `!include`).
+Match these source entity IDs to those created by LocalTuya:
 
-Before use, confirm the source entity IDs referenced (`sensor.o_sitter_device_config_json`, `sensor.o_sitter_device_info`, `sensor.o_sitter_laser_call_sound_raw`, `sensor.o_sitter_feeding_call_sound_raw`, `sensor.o_sitter_privacy_schedule_raw`, `sensor.o_sitter_battery_status`, `sensor.o_sitter_food_storage_status`) match what LocalTuya generated for DPs 246, 243, 233, 251, 234, 238, and 239 on your setup — rename if they differ.
+| DP | Expected sensor (prefix `sensor.`) |
+|---|---|
+| 246 | `o_sitter_device_config_json` |
+| 243 | `o_sitter_device_info` |
+| 233 | `o_sitter_laser_call_sound_raw` |
+| 251 | `o_sitter_feeding_call_sound_raw` |
+| 234 | `o_sitter_privacy_schedule_raw` |
+| 238 | `o_sitter_battery_status` |
+| 239 | `o_sitter_food_storage_status` |
 
-Restart Home Assistant (or reload template entities and scripts) afterward.
+`script.o_sitter_set_config` serializes DP 246 updates and waits for each device echo. `script.o_sitter_set_sound` changes only the filename in the device's existing sound payload.
 
-### 4. Lovelace card (manual alternative to the Marketplace)
+### 4. Add the card
 
-If not installing via the Marketplace, copy `o_sitter.js` to `<config>/www/community/o_sitter/o_sitter.js`, then register it as a dashboard resource:
+Copy `o-sitter.js` to `<config>/www/community/o_sitter/o-sitter.js`. Under **Settings → Dashboards → Resources**, add:
 
-Settings → Dashboards → Resources → Add Resource
-- URL: `/local/community/o_sitter/o_sitter.js`
-- Type: JavaScript Module
+- URL: `/local/community/o_sitter/o-sitter.js`
+- Type: **JavaScript Module**
 
-Add a card with type `custom:o_sitter-card` and fill in the entity IDs via the visual editor (see `getStubConfig()` in the source for every available key).
+Add a `custom:o_sitter-card` and assign its entities in the visual editor.
 
-## Card features
+## Card setup
 
-- Live camera snapshot polling with start/stop
-- PTZ joystick (Up / Right / Down / Left) plus stop
-- Play & Feed: laser pattern select, quick "Add food" buttons, Look at Bowl, gimbal calibration
-- Status row: battery, hopper, power source
-- Configuration tab: night vision, laser/feeding call sounds, volume, laser motion track
-- Security tab: microphone, pet tracking, display detected pets, private mode, feed key lock
-- Diagnostics tab: firmware, MAC address, WiFi network, serial number, UUID, advanced timers
+| Setting | Entity / behavior |
+|---|---|
+| `camera_entity` | Required camera entity for snapshots |
+| `ptz_up_entity`, `ptz_right_entity`, `ptz_down_entity`, `ptz_left_entity` | Buttons sending DP 119 commands `"0"`, `"2"`, `"4"`, `"6"`; wrappers are not supplied by this repo |
+| `laser_entity` | Laser-mode select |
+| `add_food_entity` | Dispense-food number |
+| `food_storage_entity` | DP 239 raw or decoded storage sensor |
+| `hopper_empty_entity` | DP 231 binary sensor; blocked/jammed storage takes icon priority |
+| `power_entity` | DP 249 sensor; literal `power` currently uses the generic power icon |
+| `config_entities`, `security_entities`, `diagnostic_entities` | Extra entities in the corresponding settings groups |
+
+See `getStubConfig()` in the card for all mappings. Add firmware, MAC, serial, or UUID sensors to `diagnostic_entities` if wanted.
+
+**Upgrading:** replace `hopper_entity` with `food_storage_entity` and the old `ptz_entity` select with the four button fields. There is no PTZ stop control. The filename is now `o-sitter.js`; update the resource URL, remove the old resource entry, and hard-refresh.
 
 ## DP reference
 
-From `custom_components/localtuya/templates/o_sitter.yaml`:
+Product `qea4aetqi9ibnumu`. Sources: [device observations and privacy capture](https://github.com/MrNRod/ha-hholove/blob/explore/tinytuya/docs/hholove-protocol.md#4-o-sitter-device-facts), [sanitized product schema](https://github.com/MrNRod/ha-hholove/blob/explore/tinytuya/docs/o-sitter-schema.json), and [current mappings](https://github.com/MrNRod/ha-hholove/blob/explore/tinytuya/custom_components/hholove/products.py). Observed PTZ codes take precedence over the lab's generic templates.
 
-| DP | Name | Entity type |
+The first table lists the **18 bundled DPs** and their current LocalTuya entities. Documented findings do not change the YAML automatically.
+
+| DP | Meaning / values | Current LocalTuya entity |
 |---|---|---|
-| 108 | Night Vision | select |
-| 119 | Camera Control (PTZ) | select |
-| 160 | Volume | number |
-| 247 | Laser Motion Track | number |
-| 252 | Add Food | number |
-| 235 | Feed Key Lock | switch |
-| 241 | Gimbal Calibration | button |
-| 244 | Look at Bowl | button |
-| 162 | Restart Device | button |
-| 238 | Battery Status | sensor |
-| 239 | Food Storage Status | sensor |
-| 249 | Power Mode | sensor |
-| 231 | Hopper Food Empty | binary_sensor |
-| 233 | Laser Call Sound Raw (JSON incl. `object_name`; drives the **Laser Calling Pet Call** template select) | sensor |
-| 251 | Feeding Call Sound Raw (same shape; drives **Feeding Calling Pet Voice**) | sensor |
-| 246 | Device Config JSON (packed: `mic`, `trackpet`, `rectOn`, `fc`, `ledoff`, `timeFormat`, `playtm`, `rt`, `pz`) | sensor |
-| 243 | Device Info (packed: `mac`, `uuid`, `wifi`, `sn`, `ver`) | sensor |
-| 234 | Privacy Schedule Raw | sensor |
+| 108 | Night vision, string enum: `"1"` = **Off**, confirmed. The current TinyTuya map uses `"0"` Auto and `"2"` On, but that pair remains provisional. Check against the vendor app. | select |
+| 119 | PTZ command: `"0"` Up, `"2"` Right, `"4"` Down, `"6"` Left. `"0"` is movement, **not stop**. Send a command on every press; the TinyTuya integration uses four buttons to permit repeated directions. | select; the card requires separate button wrappers |
+| 160 | Volume, integer 0–100. | number |
+| 247 | Laser mode: `0` Off, `101` Rectangle, `102` Diamond, `103` Triangle, `104` Random. Schema: integer 0–255; the observed device reported integer `102`. Preserve the reported wire type. Other values and manual laser aiming are unverified. | number backing the template laser select |
+| 252 | Add food command; quick-feed values are 1, 2, and 4. Schema range 0–10100 is **not** a verified portion range. | number |
+| 235 | Feed key lock (`child_lock_switch`), boolean. May be absent from a status read until configured. | switch |
+| 241 | Gimbal calibration (`ptz_adjust`), command. Schema type is string; absent from the sampled status read. | button |
+| 244 | Look at bowl (`ptz_watch_bowl`), command. Schema type is string; observed report `"1"` is not proof of a required write payload. | button |
+| 162 | Restart device, boolean command; may be absent from status. | button |
+| 238 | Battery status, string enum `"0"`–`"4"`: `"0"` = batteries installed/OK, `"4"` = no batteries. Values 1–3 remain unconfirmed; this is not a percentage. | sensor |
+| 239 | Food storage status: `"0"` Normal, `"1"` Blocked, `"2"` Jammed. Independent of the empty flag. | sensor |
+| 249 | Power supply mode: schema enum `"battery"` / `"power"`; `"power"` was observed on the device. Battery-mode reporting has not been verified in the cited capture. | sensor |
+| 231 | Hopper empty flag, boolean; the integrations interpret true as empty. The schema code is misleadingly named `storage_has_food`. Keep separate from DP 239. | binary_sensor |
+| 233 | Laser call sound JSON string: vendor storage fields plus `object_name`. Mute is `oSitterVoice/mute.pcm`; an absent/empty DP is the app's Default state, not mute. | raw sensor backing the laser-call template select |
+| 251 | Feeding call sound, same JSON shape. Mute is `oSitterVoice/mute.pcm`; the named Default file is `oSitterVoice/feed-1.pcm`. **The current template still maps Mute to an empty filename and needs a separate correction.** | raw sensor backing the feeding-call template select |
+| 246 | Device config JSON string: `mic`, `trackpet`, `rectOn`, `fc`, `ledoff`, `timeFormat`, `playtm`, `rt`, `pz`. Observed values were integers. Preserve the full blob on every write. `playtm` is seconds: app presets 60/120/180; 240 also worked. | raw sensor backing template settings |
+| 243 | Device info JSON string: `mac`, `uuid`, `wifi`, `sn`, `ver`. | raw sensor backing template info sensors |
+| 234 | Privacy schedule (`privacy_model`): confirmed scheduled format described below. The cloud labels it deprecated, but the app still wrote it on 2026-12-30. | raw sensor backing the manual privacy switch |
 
-## Test the card locally
+### Privacy schedule (DP 234)
 
-Run `docker compose -f .devcontainer/compose.yaml up -d` from the repository root. Open [Home Assistant](http://127.0.0.1:8124/), create a local test account on first use, then open [O Sitter](http://127.0.0.1:8124/o-sitter/0). This uses the official Home Assistant Container and real dashboard components. No Marketplace, Tuya login, or hardware required. The test dashboard simulates feeding, laser mode and microphone; no live camera is configured. The card loads Lit from jsDelivr. Hard-refresh after editing `o_sitter.js`.
+A capture after selecting **Monday, Wednesday, Friday, 08:00–22:00** in the app returned:
 
-Use the adjacent helpers to change DP 238 (battery), DP 239 (storage), and DP 231 (empty, independent of storage). A blockage or jam takes icon priority over empty. DP 249 has no verified value mapping here; enter an observed power state or leave it unknown. The fast standalone `preview.html` uses the same raw status inputs with mock UI components.
+```text
+1#08002200||08002200||08002200||
+```
 
-Stop with `docker compose -f .devcontainer/compose.yaml down`. The dedicated volume retains the test account; append `-v` only to erase the preview data.
+After `1#`, split on `|` into **seven fields, Monday through Sunday**. Each selected day holds start `HHMM` followed by end `HHMM`; an unselected day is empty. Preserve trailing empty fields. These are wall-clock times as shown in the app, not epoch timestamps or literal weekday names. The app's day picker starts on Sunday, but this payload starts on Monday. Overnight windows and an all-days schedule have not been captured.
 
-## Quirks discovered during reverse-engineering
+`""` clears privacy. The existing manual command `0#<start_epoch>,<end_epoch>` comes from the older template and was **not captured in this verification**. The current manual switch only shows on for `0#`; a saved `1#` schedule shows off. Turning it on replaces a saved schedule with a manual window, and turning it off clears the schedule too. DP 105 stayed false when the schedule was saved, so it is not a substitute for DP 234.
 
-- **Battery status (DP 238) is inverted** from the generic Tuya spec: `0` = batteries installed and fine, `4` = no batteries — not the usual "0 = critical" convention. Values 1–3 are unconfirmed.
-- **DP 234 (private mode) format**: `"0#start_epoch,end_epoch"` = manual mode active, `"1#Mon|Tue|..."` = scheduled mode active, `""` = off entirely. The Private Mode switch in `templates/o_sitter.yaml` only reflects manual mode — it shows off when a schedule is active instead, which is expected.
-- **DP 246 is a single JSON blob** covering mic, pet tracking, display-detected-pets, leftover detection, light, time format, play time, reset duration, and timezone offset. Every write goes through `script.o_sitter_set_config`, which does a read-modify-write of the whole blob (`combine()`) so unrelated settings aren't clobbered. The script runs in `queued` mode and waits for the device to echo each change before the next write starts, so quick successive toggles can't overwrite each other with a stale copy of the blob.
-- **DP 233 / 251 (call sounds) carry vendor storage credentials.** Each value is a JSON object with the vendor's object-storage access details plus an `object_name` (the sound file). This project deliberately ships none of those credentials: the template selects read the value your own device already reports, change only `object_name`, and write it back via `script.o_sitter_set_sound`. The selects show *unavailable* until the device has reported a value once (set a sound from the Tuya app if so), and the script refuses to write if the current value has no credentials.
+### Additional DPs outside the bundled template
 
-## Using the card with Tuya Local instead
+The sanitized schema currently lists **47 DPs**, while the cited 2026-12-30 status read returned 25; DP 234 appeared in a later read after saving a schedule. Missing from one response does not establish lack of support. “Observed” below means reported in that sample, not verified writable or fully decoded. “Schema only” means listed in the sanitized schema but absent from that sample.
 
-The **Camera pet feeder** profile (`ct_cmwos_ositter_camera_petfeeder`, product ID `qea4aetqi9ibnumu`) in Tuya Local covers all 18 DPs in this project's LocalTuya device template. Tuya Local exposes the packed settings, device information, and call sounds directly, so do not install this project's `templates/o_sitter.yaml` or `scripts/o_sitter.yaml` just to use the card with Tuya Local.
+| DP | Schema code / type | Evidence and limits |
+|---|---|---|
+| 103 | `basic_flip` / boolean | Observed; image-flip control in the schema. |
+| 104 | `basic_osd` / boolean | Observed; timestamp/OSD control in the schema. |
+| 105 | `basic_private` / boolean | Observed false during DP 234 schedule capture; distinct privacy control. |
+| 106 | `motion_sensitivity` / enum `"0"`, `"1"`, `"2"` | Observed string; sensitivity labels not verified here. |
+| 115 | `movement_detect_pic` / raw, max length 128 | Schema only. Not a live-video URL or a verified snapshot-request command. |
+| 116 | `ptz_stop` / boolean | Schema only; a working stop command remains unverified. |
+| 117 | `sd_format_state` / integer | Observed `0`; status meaning not verified. |
+| 125 | `siren_sound` / enum `item_1`–`item_10` | Schema only; sound choices not verified. |
+| 134 | `motion_switch` / boolean | Observed; motion switch in schema. |
+| 149 | `wireless_awake` / boolean | Schema only. |
+| 151 | `record_mode` / enum `"1"`, `"2"` | Observed `"1"`; mode labels not verified here. |
+| 161 | `motion_tracking` / boolean | Schema only; this project's pet tracking uses DP 246 `trackpet`. |
+| 168 | `motion_area_switch` / boolean | Observed. |
+| 169 | `motion_area` / string | Observed empty string; region encoding not decoded. |
+| 178 | `memory_point_set` / string | Schema only; preset encoding unverified. |
+| 185 | `alarm_message` / raw, max length 128 | Schema only. |
+| 187 | `pet_detection` / boolean | Schema only. |
+| 212 | `initiative_message` / raw, max length 128 | Schema only. |
+| 232 | `device_upload_log` / string | Schema only. |
+| 236 | `dnd_mode` / string | Schema only; do-not-disturb format unverified. |
+| 237 | `schedule` / string | Observed 90-character string; schedule format not decoded here. |
+| 240 | `device_status` / string containing JSON | Observed keys include `dnd`, `privacy`, `eat`, `findpet`, `trackon`, `ptz`, `RSSI`, `tz`. TinyTuya exposes a disabled-by-default raw sensor; field meanings are not fully decoded. |
+| 242 | `video_report` / string containing JSON | Observed keys `a`, `foc`, `t`, `st`, `c`, `ptz`, `ca`, `tz`, `ao`, `calz`, `cot`, `bn`; not a video stream. |
+| 245 | `device_log` / string | Schema only. |
+| 248 | `oss_info` / string | Schema only; treat storage/account payloads as sensitive. |
+| 250 | `complex_function_ctrl` / string | Schema only, also absent during the privacy capture. No verified manual-laser command. |
+| 253 | `bowl_check` / string containing JSON | Observed keys `image`, `outFood`, `type`, `z`; meanings and write behavior unverified. |
+| 254 | `can_add_food` / integer 0–100 | Observed `11`; units and semantics unknown. |
+| 255 | `offline_feed_record` / string | Observed 56-character string; encoding not decoded here. |
 
-Set the card's entity IDs in the visual editor rather than relying on the LocalTuya defaults. In particular, map `ptz_entity` to **PTZ control** (DP 119), `laser_entity` to the **Laser motion track** select (DP 247), and `add_food_entity` to **Dispense food** (DP 252). The quick-feed buttons send the same values (1, 2, and 4), and the laser select uses the same five patterns. Verify feeding behavior on the device before relying on it in automations.
+Where the protocol prose differs, this reference follows the sanitized schema: **47 DPs**, no DP 171, and DP 119 enum `"0"`–`"9"`. Only the four documented PTZ directions are verified.
 
-| Capability | Tuya Local behavior |
+DP 233/251 payloads contain vendor storage credentials. Preserve those fields when changing `object_name`; do not publish raw dumps. TinyTuya can attempt a sound write with blank storage fields, but playback is not established in that case. This repository's script deliberately requires an existing credential-bearing payload.
+
+## Local preview
+
+The preview files still need these updates after the asset move:
+
+| File | Required change |
 |---|---|
-| Manual privacy | This project's switch builds a timed DP 234 command. Tuya Local exposes DP 234 as hidden **Privacy mode schedule** text; its **Privacy mode** switch is DP 105, not a drop-in replacement. Leave `private_mode_entity` unmapped if you need the timed behavior. |
-| PTZ stop | The four directions match, but neither profile supplies the stop switch referenced by the card. A working stop command for this model has not been verified. |
-| Camera | Assign `camera_entity` explicitly. Tuya Local returns an image only if the device reports DP 115; the profile does not start a live stream or request a fresh snapshot. |
-| Call sounds | Both profiles use the device's reported payload and replace only the filename. If the device has not reported a sound payload, try setting a sound in the vendor app first. |
+| `.devcontainer/compose.yaml` | Card mount: `../custom_components/hholove_localtuya/o-sitter.js:/config/www/o_sitter.js:ro` |
+| `.devcontainer/ha/dashboard.yaml` | Rename `hopper_entity` to `food_storage_entity` |
+| `preview.html` | Import `./custom_components/hholove_localtuya/o-sitter.js`; replace both `config.hopper_entity` references with `config.food_storage_entity` |
 
-Tuya Local also maps controls beyond this project's device template, including image flip, timestamp overlay, motion sensitivity, recording mode, and SD card format status. Optional DPs may not be available on every unit or firmware version. Do not share raw DP dumps without redacting the vendor credentials in DPs 233 and 251.
+Then start the Home Assistant preview:
 
-## Credits / sources
+```sh
+docker compose -f .devcontainer/compose.yaml up -d
+```
 
-- [hass-localtuya (xZetsubou fork)](https://github.com/xZetsubou/hass-localtuya) — the actively maintained LocalTuya integration this project depends on and extends via a device template, including cloud API and device-template support.
-- [rospogrigio/localtuya](https://github.com/rospogrigio/localtuya) — the original LocalTuya integration the above fork descends from.
-- [Lit](https://lit.dev/) — web component library used for the Lovelace card, loaded from the [lit/dist](https://github.com/lit/dist) CDN build via jsDelivr.
-- [Home Assistant Marketplace](https://hacs.xyz/) — the store this project is intended to be distributed through.
-- HHOLOVE O Sitter DP behavior reverse-engineered by observation of the device's Tuya DPs and vendor app traffic.
+Open [Home Assistant](http://127.0.0.1:8124/), create a test account, then open [O Sitter](http://127.0.0.1:8124/o-sitter/0). Feeding, laser mode, microphone, and status inputs are simulated; no hardware or live camera is connected. Lit loads from jsDelivr. Hard-refresh after card edits.
 
-## License
+For the standalone mock preview, run `python3 -m http.server 8000 --bind 127.0.0.1` and open [preview.html](http://127.0.0.1:8000/preview.html).
+
+Stop Home Assistant with `docker compose -f .devcontainer/compose.yaml down`. Add `-v` only to erase preview data, including the test account.
+
+## Using Tuya Local
+
+Tuya Local's **Camera pet feeder** profile (`ct_cmwos_ositter_camera_petfeeder`) covers the 18 bundled DPs and decodes the packed settings directly. Use the card without this repo's script/template YAML, and assign entities in its visual editor.
+
+| Control | Mapping / limitation |
+|---|---|
+| Laser | **Laser motion track** select (DP 247) |
+| Feed | **Dispense food** number (DP 252); verify values 1, 2, 4 on your device |
+| PTZ | Wrap the DP 119 select in four button entities; no verified stop command |
+| Privacy | DP 105 switch is not the timed DP 234 control; leave `private_mode_entity` unmapped if you need timed privacy |
+| Camera | Assign explicitly; DP 115 images, if reported, do not provide a live stream or fresh-snapshot request |
+| Call sounds | Need a reported payload; set a sound in the vendor app first if missing |
+
+Other profile controls include image flip, timestamp overlay, motion sensitivity, recording mode, and SD format status. Availability depends on firmware.
+
+## Sources and license
+
+Built on [hass-localtuya](https://github.com/xZetsubou/hass-localtuya), descended from [rospogrigio/localtuya](https://github.com/rospogrigio/localtuya). The card uses [Lit](https://lit.dev/) via jsDelivr. Device findings come from the HHOLOVE lab and TinyTuya project linked in the [DP reference](#dp-reference).
 
 [Apache License 2.0](LICENSE).
