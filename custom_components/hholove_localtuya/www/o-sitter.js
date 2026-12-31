@@ -468,7 +468,7 @@
         <h2>${t.title||"O Sitter"}</h2>
         ${this._statusIcon("Battery",t.battery_entity,[[/^(4|no batteries installed|missing)$/i,"battery-off-outline","warning"],[/^(0|full(?: \(batteries installed\))?|normal)$/i,"battery","ok"],[/^(low|critical|empty)$/i,"battery-alert","error"],[/^charging$/i,"battery-charging","ok"]],"battery-unknown")}
         ${this._statusIcon(e?"Hopper empty \xB7 storage":"Hopper",t.food_storage_entity,[[/^(1|blocked)$/i,"alert-circle-outline","warning"],[/^(2|jammed)$/i,"alert-octagon","error"],[e?/.*/:/^empty$/i,"bowl-outline","error"],[/^(0|normal|full)$/i,"bowl-mix","ok"]],"help-circle-outline")}
-        ${this._statusIcon("Power",t.power_entity,[[/^(ac|dc|usb|mains|external|adapter|plugged in|on)( power)?$/i,"power-plug","ok"],[/^batter(y|ies)( power| mode)?$/i,"battery-clock-outline","warning"],[/^(off|disconnected|unplugged)$/i,"power-plug-off","error"]],"power")}
+        ${this._statusIcon("Power",t.power_entity,[[/^(power|ac|dc|usb|mains|external|adapter|plugged in|on)( power)?$/i,"power-plug","ok"],[/^batter(y|ies)( power| mode)?$/i,"battery-clock-outline","warning"],[/^(off|disconnected|unplugged)$/i,"power-plug-off","error"]],"power")}
       </div>
     `}_renderDirectionPad(){let t=this.config,e=[{icon:"mdi:arrow-up",top:"10%",left:"50%",entity:t.ptz_up_entity,label:"Camera up"},{icon:"mdi:arrow-right",top:"50%",left:"90%",entity:t.ptz_right_entity,label:"Camera right"},{icon:"mdi:arrow-down",top:"90%",left:"50%",entity:t.ptz_down_entity,label:"Camera down"},{icon:"mdi:arrow-left",top:"50%",left:"10%",entity:t.ptz_left_entity,label:"Camera left"}];return c`
       <div class="o_sitter-joystick">

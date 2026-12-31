@@ -99,7 +99,7 @@ Add a `custom:o_sitter-card` and assign its entities in the visual editor.
 | `add_food_entity` | Dispense-food number |
 | `food_storage_entity` | DP 239 raw or decoded storage sensor |
 | `hopper_empty_entity` | DP 231 binary sensor; blocked/jammed storage takes icon priority |
-| `power_entity` | DP 249 sensor; literal `power` currently uses the generic power icon |
+| `power_entity` | DP 249 sensor; literal `power` uses the power-plug icon |
 | `config_entities`, `security_entities`, `diagnostic_entities` | Extra entities in the corresponding settings groups |
 
 See `getStubConfig()` in the card for all mappings. Add firmware, MAC, serial, or UUID sensors to `diagnostic_entities` if wanted.

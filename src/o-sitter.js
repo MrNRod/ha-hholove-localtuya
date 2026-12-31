@@ -628,7 +628,7 @@ class O_SitterCard extends LitElement {
           [/^(0|normal|full)$/i, "bowl-mix", "ok"],
         ], "help-circle-outline")}
         ${this._statusIcon("Power", c.power_entity, [
-          [/^(ac|dc|usb|mains|external|adapter|plugged in|on)( power)?$/i, "power-plug", "ok"],
+          [/^(power|ac|dc|usb|mains|external|adapter|plugged in|on)( power)?$/i, "power-plug", "ok"],
           [/^batter(y|ies)( power| mode)?$/i, "battery-clock-outline", "warning"],
           [/^(off|disconnected|unplugged)$/i, "power-plug-off", "error"],
         ], "power")}
